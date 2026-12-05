@@ -27,11 +27,18 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build web --release --base-href /my-tts.app/
-      - run: cp build/web/index.html build/web/404.html
+      - run: flutter build web --release --base-href /my-tts.app/app/
+      - name: Assemble site (static landing + app)
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          mkdir -p dist/app
+          cp -r build/web/. dist/app/
+          cp dist/app/index.html dist/app/404.html
+          touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: dist
 
   deploy:
     needs: build

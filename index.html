@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myanmar TTS Studio — Burmese text to speech</title>
+<meta name="description" content="Free Myanmar text to speech studio. AI Studio, Gemini and ElevenLabs providers, offline Burmese voices, WAV and MP3 export. Android, iOS and web.">
+<meta name="theme-color" content="#4F46E5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234F46E5'/%3E%3Cpath d='M14 36h6l4-14 6 24 5-18 3 8h12' stroke='white' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#FAFAFB; --surface:#FFFFFF; --sunken:#F3F4F7; --border:#E4E5EA;
+    --ink:#0B0C0F; --muted:#646974; --accent:#4F46E5; --accent-soft:#EEF0FF;
+    --teal:#0E9F8F; --amber:#B45309; --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0A0B0D; --surface:#131519; --sunken:#1A1D23; --border:#24272E;
+      --ink:#F2F3F6; --muted:#9AA0AC; --accent:#9A9BFF; --accent-soft:#1E2036;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:Inter,"Noto Sans Myanmar",Padauk,"Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.55;
+  }
+  a{color:inherit; text-decoration:none}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 22px}
+  header{position:sticky; top:0; z-index:10; backdrop-filter:blur(12px);
+    background:color-mix(in srgb, var(--surface) 88%, transparent);
+    border-bottom:1px solid var(--border)}
+  .bar{display:flex; align-items:center; gap:14px; height:64px}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.2px}
+  .mark{width:32px; height:32px; border-radius:10px;
+    background:linear-gradient(135deg,#4F46E5,#0E9F8F); display:grid; place-items:center}
+  .mark svg{width:19px; height:19px}
+  nav{margin-left:auto; display:flex; align-items:center; gap:4px}
+  nav a{padding:8px 12px; border-radius:9px; font-size:14px; font-weight:600; color:var(--muted)}
+  nav a:hover{background:var(--sunken); color:var(--ink)}
+  .btn{display:inline-flex; align-items:center; gap:8px; border-radius:12px;
+    padding:11px 18px; font-size:14.5px; font-weight:650; border:1px solid transparent;
+    transition:transform .12s ease, box-shadow .12s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent); color:#fff; box-shadow:0 6px 18px rgba(79,70,229,.25)}
+  .btn-ghost{background:transparent; border-color:var(--border); color:var(--ink)}
+  .btn-ghost:hover{background:var(--sunken)}
+  .btn[aria-disabled="true"]{opacity:.5; pointer-events:none}
+  .hero{padding:64px 0 40px; display:grid; grid-template-columns:1.15fr .85fr; gap:44px; align-items:center}
+  .eyebrow{font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;
+    font-weight:700; color:var(--accent)}
+  h1{font-size:clamp(30px,4.6vw,46px); line-height:1.08; letter-spacing:-1.2px; margin:14px 0 16px}
+  .lead{color:var(--muted); font-size:16px; max-width:52ch; margin:0 0 26px}
+  .cta{display:flex; flex-wrap:wrap; gap:10px}
+  .hint{display:flex; align-items:center; gap:7px; margin-top:18px; color:var(--muted); font-size:12.5px}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)}
+  .preview{padding:18px}
+  .dots{display:flex; gap:6px; margin-bottom:14px}
+  .dots i{width:9px; height:9px; border-radius:50%; display:block}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700;
+    padding:4px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent)}
+  .pill.teal{background:rgba(14,159,143,.12); color:var(--teal)}
+  .wave{display:flex; align-items:center; gap:3px; height:62px; margin:14px 0 16px}
+  .wave span{flex:1; border-radius:3px; background:var(--accent); opacity:.85;
+    animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+  .log{background:var(--sunken); border-radius:10px; padding:10px 12px; font-size:11.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted)}
+  .log div{display:flex; gap:10px; padding:3px 0}
+  .log b{color:var(--ink); font-weight:700; min-width:66px}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border);
+    border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin:18px 0 56px}
+  .stats div{background:var(--sunken); padding:18px; text-align:center}
+  .stats strong{display:block; font-size:26px; letter-spacing:-.5px}
+  .stats span{font-size:12.5px; color:var(--muted)}
+  h2{font-size:clamp(22px,2.6vw,30px); letter-spacing:-.6px; margin:0 0 20px}
+  section{padding:8px 0 56px}
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .feature{padding:20px}
+  .feature .ico{width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+    background:var(--accent-soft); color:var(--accent); margin-bottom:12px}
+  .feature h3{margin:0 0 6px; font-size:15.5px}
+  .feature p{margin:0; font-size:13.5px; color:var(--muted)}
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; counter-reset:step}
+  .step{padding:20px}
+  .step .n{width:26px; height:26px; border-radius:8px; background:var(--accent-soft);
+    color:var(--accent); font-weight:700; font-size:12.5px; display:grid; place-items:center; margin-bottom:10px}
+  .download{display:grid; grid-template-columns:1.1fr .9fr; gap:14px}
+  .dl{padding:22px; display:flex; flex-direction:column; gap:8px}
+  .dl h3{margin:0; font-size:17px}
+  .dl p{margin:0; font-size:13.5px; color:var(--muted)}
+  .dl .row{display:flex; align-items:center; gap:10px; margin-top:6px}
+  .meta{font-size:12px; color:var(--muted)}
+  .note{font-size:12.5px; color:var(--muted); background:var(--sunken); border:1px solid var(--border);
+    border-radius:12px; padding:14px 16px; margin-top:14px}
+  footer{border-top:1px solid var(--border); padding:26px 0 40px; color:var(--muted); font-size:13px}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between}
+  footer a{color:var(--muted); font-weight:600}
+  footer a:hover{color:var(--ink)}
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr; gap:28px; padding-top:44px}
+    .grid,.steps{grid-template-columns:1fr 1fr}
+    .download{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    nav a:not(.btn){display:none}
+    .grid,.steps{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h2l2-5 3 10 2-7 1.5 3H21"/>
+        </svg>
+      </span>
+      Myanmar TTS
+    </a>
+    <nav>
+      <a href="./app/">Web app</a>
+      <a href="#download">Download</a>
+      <a href="#features">Features</a>
+      <a href="https://github.com/amkyawdev/my-tts.app" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary" href="./app/">Open app</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Myanmar TTS Studio</span>
+      <h1>မြန်မာစာသားကို<br>အသံဖိုင်အဖြစ် ချက်ချင်းပြောင်း</h1>
+      <p class="lead">
+        One editor for AI Studio, Gemini and ElevenLabs, plus offline Burmese
+        voices. Pick a speaker, set the pace, export WAV or MP3 — right in the
+        browser or on your phone.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="./app/">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2l2-5 3 10 2-7 1.5 3H21"/></svg>
+          Open the web app
+        </a>
+        <a class="btn btn-ghost" href="#download">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+          Get the app
+        </a>
+      </div>
+      <div class="hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E9F8F" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Keys stay on your device · no account needed
+      </div>
+    </div>
+
+    <div class="card preview" aria-hidden="true">
+      <div style="display:flex;align-items:center">
+        <div class="dots"><i style="background:#EF6B6B"></i><i style="background:#F0C05A"></i><i style="background:#57C97E"></i></div>
+        <span class="pill" style="margin-left:auto">WAV · 24 kHz</span>
+      </div>
+      <div style="font-weight:650;font-size:15px;margin-top:12px">Auto · AI Studio TTS</div>
+      <div style="font-size:12px;color:var(--muted)">Myanmar speaker · Kore</div>
+      <div class="wave">
+        <span style="animation-delay:0s"></span><span style="animation-delay:.08s"></span>
+        <span style="animation-delay:.16s"></span><span style="animation-delay:.24s"></span>
+        <span style="animation-delay:.32s"></span><span style="animation-delay:.4s"></span>
+        <span style="animation-delay:.48s"></span><span style="animation-delay:.56s"></span>
+        <span style="animation-delay:.64s"></span><span style="animation-delay:.72s"></span>
+        <span style="animation-delay:.8s"></span><span style="animation-delay:.88s"></span>
+        <span style="animation-delay:.96s"></span><span style="animation-delay:1.04s"></span>
+        <span style="animation-delay:1.12s"></span><span style="animation-delay:1.2s"></span>
+        <span style="animation-delay:1.28s"></span><span style="animation-delay:1.36s"></span>
+        <span style="animation-delay:1.44s"></span><span style="animation-delay:1.52s"></span>
+      </div>
+      <div class="log">
+        <div><span>0.0s</span><b>generate</b><span>gemini · Kore</span></div>
+        <div><span>1.4s</span><b>audio</b><span>238 KB · wav</span></div>
+        <div><span>1.5s</span><b>history</b><span>saved locally</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <span class="pill teal">Ready</span>
+        <span class="pill">5,000 words</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div><strong>3</strong><span>API providers + auto</span></div>
+    <div><strong>2</strong><span>offline Burmese engines</span></div>
+    <div><strong>WAV · MP3</strong><span>export formats</span></div>
+  </div>
+
+  <section id="features">
+    <h2>Built for Burmese</h2>
+    <div class="grid">
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 15M12 11.5l5.5 3.5"/></svg>
+        </div>
+        <h3>Provider-agnostic</h3>
+        <p>AI Studio, Gemini and ElevenLabs behind one editor. Auto picks the first provider that has a key.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M4 12h16M4 18h7"/></svg>
+        </div>
+        <h3>Myanmar speakers only</h3>
+        <p>The speaker list never offers a voice that cannot speak Burmese. No English-only options in the way.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 20h16"/></svg>
+        </div>
+        <h3>Offline fallback</h3>
+        <p>Edge and Facebook MMS voices run through the Worker, so Burmese still works without a provider key.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17V9m4 8V5m4 12v-6m4 6V7m4 10v-4"/></svg>
+        </div>
+        <h3>Script tools</h3>
+        <p>Paste text or load an .srt / .txt file. Timestamps are stripped, words and tokens counted live.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+        </div>
+        <h3>Speed and format</h3>
+        <p>0.5× to 2× pace, applied by the provider when supported, otherwise at playback. WAV or MP3 export.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <h3>Keys stay local</h3>
+        <p>Stored in the platform secure store. Sent only to your proxy, never to a third-party analytics service.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three steps, no setup</h2>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><h3>Paste or upload</h3><p>Drop text or an .srt / .txt file up to 5,000 words.</p></div>
+      <div class="card step"><div class="n">2</div><h3>Pick a voice</h3><p>Auto chooses the provider and a Burmese speaker; override any time.</p></div>
+      <div class="card step"><div class="n">3</div><h3>Generate and export</h3><p>Listen in the browser, then download WAV or MP3.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <div class="download">
+      <div class="card dl">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="ico" style="width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.5a4.4 4.4 0 0 0-8.2-1.3A3.6 3.6 0 0 0 6 15.4h11.2a3 3 0 0 0 .4-5.9Z"/></svg>
+          </div>
+          <div>
+            <h3>Android</h3>
+            <div class="meta">APK · arm64 · Android 8+</div>
+          </div>
+        </div>
+        <p>Direct install, no store account needed. Signed per release.</p>
+        <div class="row">
+          <a class="btn btn-primary" href="https://github.com/amkyawdev/my-tts.app/releases/latest/download/myanmar-tts.apk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+            Download APK
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/amkyawdev/my-tts.app/releases" target="_blank" rel="noopener">All releases</a>
+        </div>
+        <div class="meta">If Play Protect warns about an unknown developer, choose “Install anyway”.</div>
+      </div>
+
+      <div class="card dl">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="ico" style="width:38px;height:38px;border-radius:11px;background:var(--sunken);color:var(--muted);display:grid;place-items:center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.5.6 2.6.6c1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3Zm-2-5.6c.5-.7.9-1.6.8-2.5-.8 0-1.8.6-2.4 1.2-.5.6-1 1.5-.8 2.4.9.1 1.8-.4 2.4-1.1Z"/></svg>
+          </div>
+          <div>
+            <h3>iOS</h3>
+            <div class="meta">TestFlight · iOS 15+</div>
+          </div>
+        </div>
+        <p>Apple requires a signed build. Join the TestFlight beta, or build from source with Xcode.</p>
+        <div class="row">
+          <a class="btn btn-ghost" aria-disabled="true" href="#">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+            TestFlight soon
+          </a>
+          <a class="btn btn-ghost" href="./app/">Use the web app</a>
+        </div>
+        <div class="meta">The web build runs on iOS Safari today.</div>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Web build:</strong> the full studio is at <a href="./app/" style="color:var(--accent);font-weight:650">/app/</a>.
+      Everything else on this page is static HTML, so it loads without JavaScript.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Myanmar TTS Studio · Apache-2.0</span>
+    <span style="display:flex;gap:16px">
+      <a href="https://github.com/amkyawdev/my-tts.app" target="_blank" rel="noopener">GitHub</a>
+      <a href="./app/">Web app</a>
+      <a href="#download">Download</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

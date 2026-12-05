@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart';
 
@@ -272,18 +272,15 @@ class GeneratorController extends ChangeNotifier {
   }
 
   Future<void> pickFile() async {
-    final picked = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['srt', 'vtt', 'txt'],
-      withData: true,
-    );
-    if (picked == null || picked.files.isEmpty) return;
-    final file = picked.files.first;
-    final bytes = file.bytes;
-    if (bytes == null) return;
+    const group = XTypeGroup(label: 'Subtitles', extensions: ['srt', 'vtt', 'txt']);
+    final file = await openFile(acceptedTypeGroups: const [group]);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
     var content = utf8.decode(bytes, allowMalformed: true);
-    final ext = (file.extension ?? '').toLowerCase();
-    if (ext == 'srt' || ext == 'vtt') content = subtitlesToPlain(content);
+    final name = file.name.toLowerCase();
+    if (name.endsWith('.srt') || name.endsWith('.vtt')) {
+      content = subtitlesToPlain(content);
+    }
     setText(content);
   }
 

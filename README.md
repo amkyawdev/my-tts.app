@@ -76,8 +76,9 @@ flutter build web --release --base-href /my-tts.app/
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` builds, tests and publishes `build/web` on every
-push to `main`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
+`index.html` at the repository root is the static landing page (no build step).
+`.github/workflows/pages.yml` publishes it at `/` and the Flutter build at
+`/app/` on every push to `main`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
 The app then lives at `https://<user>.github.io/my-tts.app/`.
 
 ## Test

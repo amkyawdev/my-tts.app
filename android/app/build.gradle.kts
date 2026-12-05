@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "io.apinator.my_tts_web"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
