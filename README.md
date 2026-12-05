@@ -101,6 +101,20 @@ flutter build web --release --base-href /my-tts.app/
 `/app/` on every push to `main`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
 The app then lives at `https://<user>.github.io/my-tts.app/`.
 
+## iOS
+
+`ios/` ships the generated `AppIcon.appiconset` and a release config, but an
+iOS binary needs macOS + Xcode. On a Mac:
+
+```bash
+./tools/build_ios.sh        # -> build/myanmar-tts-unsigned.ipa
+```
+
+The IPA is unsigned; install it with AltStore or Sideloadly, which re-sign it
+with your Apple ID. TestFlight/App Store needs an Apple Developer account and a
+distribution certificate. `.github/workflows/ios.yml` runs the same build on a
+macOS runner when one is available on the account.
+
 ## Test
 
 ```bash
