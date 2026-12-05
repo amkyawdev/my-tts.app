@@ -209,7 +209,8 @@ async function offlineTts(request, env) {
 }
 
 const EDGE_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
-const EDGE_HOST = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
+// Workers need an https URL plus an Upgrade header; wss:// is rejected by fetch.
+const EDGE_HOST = 'https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
 
 async function edgeTts({ text, voice, speed }) {
   const requested = (voice || 'my-MM-NilarNeural').toString();
@@ -226,7 +227,46 @@ async function edgeTts({ text, voice, speed }) {
       lastError = String(error && error.message ? error.message : error);
     }
   }
+
+  // Edge is blocked from some Cloudflare egress ranges; keep a keyless
+  // Burmese fallback so the offline path still produces audio.
+  const google = await googleTts(text, 'my');
+  if (google) return audio(google, 'audio/mpeg');
+  const english = await googleTts(text, 'en');
+  if (english) return audio(english, 'audio/mpeg');
+
   return fail('Edge TTS failed', 502, lastError);
+}
+
+async function googleTts(text, lang) {
+  try {
+    const chunks = [];
+    for (let i = 0; i < text.length; i += 180) chunks.push(text.slice(i, i + 180));
+    const buffers = [];
+    for (const chunk of chunks) {
+      const url =
+        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}` +
+        `&q=${encodeURIComponent(chunk)}`;
+      const resp = await fetch(url, {
+        headers: {
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          referer: 'https://translate.google.com/',
+        },
+      });
+      if (!resp.ok) return null;
+      buffers.push(new Uint8Array(await resp.arrayBuffer()));
+    }
+    const total = buffers.reduce((sum, b) => sum + b.length, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const b of buffers) {
+      out.set(b, offset);
+      offset += b.length;
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 async function edgeSynthesize(text, voice, speed) {

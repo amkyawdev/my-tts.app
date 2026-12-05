@@ -66,6 +66,26 @@ Then point the `tts.burme.workers.dev` route at that script (or set the proxy UR
 to the `*.workers.dev` host of the new script). Nothing is compiled into the
 client: no keys, no tokens.
 
+## Cloudflare (backend + website)
+
+The Worker is deployed as `tts` and serves `https://tts.burme.workers.dev`:
+
+```bash
+cd workers/tts-proxy
+wrangler deploy --name tts        # backend: /api/proxy, /api/tts, /health
+```
+
+The site deploys to Cloudflare Pages from `.github/workflows/cloudflare-pages.yml`
+once the repository has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+secrets (the token needs **Cloudflare Pages: Edit** in addition to Workers).
+Manual deploy:
+
+```bash
+flutter build web --release --base-href /app/
+mkdir -p dist/app && cp index.html dist/index.html && cp -r build/web/. dist/app/
+wrangler pages deploy dist --project-name my-tts --branch main
+```
+
 ## Run
 
 ```bash
