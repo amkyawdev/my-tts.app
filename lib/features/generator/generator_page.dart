@@ -188,6 +188,18 @@ class _ProviderCard extends StatelessWidget {
               gen.isOfflineEngine ? l.t('gen.offlineHint') : l.t('gen.autoHint'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
             ),
+          ] else if (gen.provider.burmeseNote.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.translate_rounded, size: 13, color: context.muted),
+                const SizedBox(width: 5),
+                Text(
+                  gen.provider.burmeseNote,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                ),
+              ],
+            ),
           ],
           if (models.isNotEmpty) ...[
             const SizedBox(height: 10),

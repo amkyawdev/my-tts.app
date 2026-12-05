@@ -79,9 +79,43 @@ void main() {
       }
     });
 
+    test('gemini voices are split 15 female / 15 male', () {
+      for (final id in ['ai-studio', 'gemini']) {
+        final spec = ProviderRegistry.byId(id, const [])!;
+        final female = spec.voices.where((v) => v.gender == 'female').length;
+        final male = spec.voices.where((v) => v.gender == 'male').length;
+        expect(female, 15, reason: id);
+        expect(male, 15, reason: id);
+        expect(spec.voices.any((v) => v.gender == 'neutral'), isFalse, reason: id);
+      }
+    });
+
+    test('gemini gender table matches the docs', () {
+      final spec = ProviderRegistry.byId('gemini', const [])!;
+      String gender(String name) => spec.voices.firstWhere((v) => v.id == name).gender;
+      expect(gender('Gacrux'), 'female');
+      expect(gender('Sadachbia'), 'female');
+      expect(gender('Sulafat'), 'female');
+      expect(gender('Kore'), 'female');
+      expect(gender('Puck'), 'male');
+      expect(gender('Charon'), 'male');
+    });
+
+    test('elevenlabs defaults to a Burmese-capable model', () {
+      final spec = ProviderRegistry.byId('elevenlabs', const [])!;
+      expect(spec.defaultModel, 'eleven_v3');
+      expect(spec.models.first, 'eleven_v3');
+    });
+
+    test('every provider states its Burmese coverage', () {
+      for (final provider in ProviderRegistry.builtIn) {
+        expect(provider.burmeseNote, isNotEmpty, reason: provider.id);
+      }
+    });
+
     test('edge lists Burmese voices only', () {
       final edge = ProviderRegistry.byId('edge', const [])!;
-      expect(edge.voices.map((v) => v.id).toList(), ['my-MM-NilarNeural', 'my-MM-ThihaNeural']);
+      expect(edge.voices.map((v) => v.id).toList(), ['my-MM']);
       expect(edge.requiresKey, isFalse);
     });
   });

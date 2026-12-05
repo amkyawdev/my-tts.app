@@ -99,6 +99,7 @@ const Map<String, String> enStrings = {
   'gen.speedHint': 'Applied by the provider when supported, otherwise at playback.',
   'gen.autoPlay': 'Autoplay after generating',
   'gen.empty': 'Paste some text to begin.',
+  'gen.noVoices': 'No speaker matches this filter.',
   'profile.title': 'User info',
   'profile.subtitle': 'Used for your history and exports.',
   'profile.avatar': 'Avatar',

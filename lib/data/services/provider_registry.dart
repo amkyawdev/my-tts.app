@@ -1,7 +1,9 @@
 import '../models/tts_models.dart';
 
-const _geminiFemale = ['Kore', 'Zephyr', 'Leda', 'Aoede', 'Callirrhoe', 'Autonoe', 'Despina', 'Erinome', 'Laomedeia', 'Achernar', 'Pulcherrima', 'Vindemiatrix', 'Sadachbia'];
-const _geminiMale = ['Puck', 'Charon', 'Fenrir', 'Orus', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Algenib', 'Rasalgethi', 'Alnilam', 'Schedar', 'Gacrux', 'Achird', 'Zubenelgenubi', 'Sadaltager', 'Sulafat'];
+// Genders follow the Gemini-TTS voice table in the Google Cloud docs
+// (15 female / 15 male). Burmese is listed as a Preview language.
+const _geminiFemale = ['Achernar', 'Aoede', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Kore', 'Laomedeia', 'Leda', 'Pulcherrima', 'Sadachbia', 'Sulafat', 'Vindemiatrix', 'Zephyr'];
+const _geminiMale = ['Achird', 'Algenib', 'Algieba', 'Alnilam', 'Charon', 'Enceladus', 'Fenrir', 'Iapetus', 'Orus', 'Puck', 'Rasalgethi', 'Sadaltager', 'Schedar', 'Umbriel', 'Zubenelgenubi'];
 
 abstract final class ProviderRegistry {
   /// Order matters: auto mode picks the first provider that has a key.
@@ -12,7 +14,8 @@ abstract final class ProviderRegistry {
       id: 'ai-studio',
       name: 'AI Studio TTS',
       kind: ProviderKind.gemini,
-      blurb: 'Google AI Studio key. Fast Gemini TTS; PCM is wrapped to WAV locally.',
+      blurb: 'Google AI Studio key. Burmese is a preview language; PCM is wrapped to WAV locally.',
+      burmeseNote: 'Burmese · preview (my-MM)',
       keyHint: 'AIza…',
       docsUrl: 'https://ai.google.dev/gemini-api/docs/speech-generation',
       models: const ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'],
@@ -28,7 +31,8 @@ abstract final class ProviderRegistry {
       id: 'gemini',
       name: 'Gemini TTS',
       kind: ProviderKind.gemini,
-      blurb: 'Gemini API key, Pro TTS model for higher fidelity Burmese.',
+      blurb: 'Gemini API key, Pro TTS model. Burmese is a preview language.',
+      burmeseNote: 'Burmese · preview (my-MM)',
       keyHint: 'AIza…',
       docsUrl: 'https://ai.google.dev/gemini-api/docs/speech-generation',
       models: const ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts'],
@@ -44,11 +48,12 @@ abstract final class ProviderRegistry {
       id: 'elevenlabs',
       name: 'ElevenLabs',
       kind: ProviderKind.elevenLabs,
-      blurb: 'Multilingual v2 covers Burmese. Voices load from your account.',
+      blurb: 'Use Eleven v3 for Burmese; multilingual v2 covers 29 languages without it.',
+      burmeseNote: 'Burmese · needs Eleven v3',
       keyHint: 'sk_…',
       docsUrl: 'https://elevenlabs.io/docs/api-reference/text-to-speech',
-      models: const ['eleven_multilingual_v2', 'eleven_turbo_v2_5', 'eleven_v3'],
-      defaultModel: 'eleven_multilingual_v2',
+      models: const ['eleven_v3', 'eleven_multilingual_v2', 'eleven_turbo_v2_5'],
+      defaultModel: 'eleven_v3',
       nativeFormat: AudioFormat.mp3,
       supportsSpeed: true,
       voicesAreRemote: true,
@@ -60,9 +65,10 @@ abstract final class ProviderRegistry {
     ),
     TtsProviderSpec(
       id: 'edge',
-      name: 'Edge TTS (offline)',
+      name: 'Offline Burmese',
       kind: ProviderKind.edge,
-      blurb: 'Microsoft neural voices. Burmese my-MM when the backend can reach it, English otherwise.',
+      blurb: 'Keyless Burmese voice from the backend. One neutral speaker; use a provider key for male or female voices.',
+      burmeseNote: 'Burmese · keyless (single voice)',
       models: const [],
       defaultModel: '',
       nativeFormat: AudioFormat.mp3,
@@ -70,15 +76,15 @@ abstract final class ProviderRegistry {
       requiresKey: false,
       hidden: true,
       voices: const [
-        TtsVoice(id: 'my-MM-NilarNeural', label: 'Nilar · မြန်မာ', gender: 'female', locale: 'my-MM'),
-        TtsVoice(id: 'my-MM-ThihaNeural', label: 'Thiha · မြန်မာ', gender: 'male', locale: 'my-MM'),
+        TtsVoice(id: 'my-MM', label: 'Burmese · offline', gender: 'neutral', locale: 'my-MM'),
       ],
     ),
     TtsProviderSpec(
       id: 'facebook',
       name: 'Facebook MMS (offline)',
       kind: ProviderKind.facebook,
-      blurb: 'Meta MMS TTS. Uses mya for Burmese and falls back to eng.',
+      blurb: 'Meta MMS TTS, native Burmese (mya). Needs HF_TOKEN on the Worker.',
+      burmeseNote: 'Burmese · native (mya)',
       models: const [],
       defaultModel: '',
       nativeFormat: AudioFormat.wav,

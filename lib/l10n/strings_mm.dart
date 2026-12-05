@@ -99,6 +99,7 @@ const Map<String, String> mmStrings = {
   'gen.speedHint': 'Provider က ပံ့ပိုးရင် server ဘက်မှာ၊ မဟုတ်ရင် ဖွင့်ချိန်မှာ ချိန်ညှိသည်။',
   'gen.autoPlay': 'ထုတ်ပြီးတာနဲ့ အလိုအလျောက် ဖွင့်',
   'gen.empty': 'စတင်ဖို့ စာသား ထည့်ပါ။',
+  'gen.noVoices': 'ဒီ filter နဲ့ ကိုက်ညီတဲ့ အသံ မရှိပါ။',
   'profile.title': 'ကိုယ်ရေးအချက်အလက်',
   'profile.subtitle': 'မှတ်တမ်းနဲ့ ထုတ်ယူမှုတွေအတွက် သုံးသည်။',
   'profile.avatar': 'ကိုယ်ပွား',

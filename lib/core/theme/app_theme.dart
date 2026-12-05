@@ -52,9 +52,18 @@ abstract final class AppTheme {
       outlineVariant: isDark ? T.darkBorder : T.lightBorder,
     );
 
-    final base = ThemeData(colorScheme: scheme, useMaterial3: true, brightness: b);
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      brightness: b,
+      // CanvasKit does not resolve fontFamilyFallback reliably on web, so the
+      // Burmese face is the primary family and Latin falls through to it too.
+      fontFamily: 'NotoSansMyanmar',
+      fontFamilyFallback: _fallback,
+    );
     final text = base.textTheme
         .apply(
+          fontFamily: 'NotoSansMyanmar',
           fontFamilyFallback: _fallback,
           bodyColor: isDark ? const Color(0xFFE9EAEE) : const Color(0xFF15161A),
           displayColor: isDark ? const Color(0xFFF5F6F8) : const Color(0xFF0B0C0F),
@@ -159,7 +168,11 @@ abstract final class AppTheme {
         backgroundColor: isDark ? T.darkSunken : T.lightSunken,
         side: BorderSide(color: isDark ? T.darkBorder : T.lightBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: isDark ? const Color(0xFFE9EAEE) : const Color(0xFF15161A),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       snackBarTheme: SnackBarThemeData(

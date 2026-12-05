@@ -56,6 +56,7 @@ class TtsProviderSpec {
     this.voicesAreRemote = false,
     this.requiresKey = true,
     this.hidden = false,
+    this.burmeseNote = '',
   });
 
   final String id;
@@ -76,6 +77,9 @@ class TtsProviderSpec {
 
   /// Offline engines stay out of the provider picker.
   final bool hidden;
+
+  /// Short statement about Burmese coverage, shown in the UI.
+  final String burmeseNote;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -104,6 +108,7 @@ class TtsProviderSpec {
     'voicesAreRemote': voicesAreRemote,
     'requiresKey': requiresKey,
     'hidden': hidden,
+    'burmeseNote': burmeseNote,
   };
 
   factory TtsProviderSpec.fromJson(Map<String, dynamic> j) => TtsProviderSpec(
@@ -133,6 +138,7 @@ class TtsProviderSpec {
     voicesAreRemote: j['voicesAreRemote'] as bool? ?? false,
     requiresKey: j['requiresKey'] as bool? ?? true,
     hidden: j['hidden'] as bool? ?? false,
+    burmeseNote: j['burmeseNote'] as String? ?? '',
   );
 }
 

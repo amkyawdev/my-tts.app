@@ -25,9 +25,15 @@ const json = (body, status = 200) =>
     headers: { 'content-type': 'application/json; charset=utf-8', ...CORS },
   });
 
-const audio = (bytes, mime) =>
+const audio = (bytes, mime, extra = {}) =>
   new Response(bytes, {
-    headers: { 'content-type': mime, 'cache-control': 'no-store', ...CORS },
+    headers: {
+      'content-type': mime,
+      'cache-control': 'no-store',
+      'access-control-expose-headers': 'x-tts-engine, x-tts-voice, x-tts-requested-voice',
+      ...CORS,
+      ...extra,
+    },
   });
 
 const fail = (message, status = 400, detail) => json({ error: message, detail }, status);
@@ -208,34 +214,29 @@ async function offlineTts(request, env) {
   return fail(`Unknown engine: ${engine}`);
 }
 
-const EDGE_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
-// Workers need an https URL plus an Upgrade header; wss:// is rejected by fetch.
-const EDGE_HOST = 'https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
 
 async function edgeTts({ text, voice, speed }) {
-  const requested = (voice || 'my-MM-NilarNeural').toString();
-  const candidates = requested.startsWith('en-')
-    ? [requested]
-    : [requested, 'my-MM-ThihaNeural', 'en-US-AriaNeural'];
-  let lastError = 'no audio';
-
-  for (const name of candidates) {
-    try {
-      const bytes = await edgeSynthesize(text, name, speed);
-      if (bytes && bytes.byteLength > 0) return audio(bytes, 'audio/mpeg');
-    } catch (error) {
-      lastError = String(error && error.message ? error.message : error);
-    }
+  // The Edge read-aloud socket answers 403 from this egress (verified from a
+  // plain Node client too), and it only ever exposed one Burmese voice per
+  // gender anyway. Serve the keyless Google voice and say so in the headers so
+  // the client can label what it actually got.
+  const burmese = await googleTts(text, 'my');
+  if (burmese) {
+    return audio(burmese, 'audio/mpeg', {
+      'x-tts-engine': 'google',
+      'x-tts-voice': 'my-MM',
+      'x-tts-requested-voice': (voice || 'my-MM').toString(),
+    });
   }
-
-  // Edge is blocked from some Cloudflare egress ranges; keep a keyless
-  // Burmese fallback so the offline path still produces audio.
-  const google = await googleTts(text, 'my');
-  if (google) return audio(google, 'audio/mpeg');
   const english = await googleTts(text, 'en');
-  if (english) return audio(english, 'audio/mpeg');
-
-  return fail('Edge TTS failed', 502, lastError);
+  if (english) {
+    return audio(english, 'audio/mpeg', {
+      'x-tts-engine': 'google',
+      'x-tts-voice': 'en',
+      'x-tts-requested-voice': (voice || 'my-MM').toString(),
+    });
+  }
+  return fail('Offline voice unavailable', 502);
 }
 
 async function googleTts(text, lang) {
@@ -269,87 +270,7 @@ async function googleTts(text, lang) {
   }
 }
 
-async function edgeSynthesize(text, voice, speed) {
-  const connectionId = crypto.randomUUID().replace(/-/g, '');
-  const url = `${EDGE_HOST}?TrustedClientToken=${EDGE_TOKEN}&Sec-MS-GEC=${await edgeGec()}&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=${connectionId}`;
 
-  const resp = await fetch(url, {
-    headers: {
-      Upgrade: 'websocket',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
-      Origin: 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-    },
-  });
-  const ws = resp.webSocket;
-  if (!ws) throw new Error(`edge handshake failed: ${resp.status}`);
-  ws.accept();
-
-  const chunks = [];
-  let done;
-  const finished = new Promise((resolve, reject) => {
-    done = { resolve, reject };
-  });
-
-  ws.addEventListener('message', (event) => {
-    if (typeof event.data === 'string') {
-      if (event.data.includes('Path:turn.end')) done.resolve();
-      return;
-    }
-    const buffer = new Uint8Array(event.data);
-    if (buffer.length < 2) return;
-    const headerLength = (buffer[0] << 8) | buffer[1];
-    const header = new TextDecoder().decode(buffer.subarray(2, 2 + headerLength));
-    if (!header.includes('Path:audio')) return;
-    chunks.push(buffer.subarray(2 + headerLength));
-  });
-  ws.addEventListener('error', () => done.reject(new Error('edge socket error')));
-  ws.addEventListener('close', () => done.resolve());
-
-  ws.send(
-    `X-Timestamp:${new Date().toString()}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
-      JSON.stringify({
-        context: {
-          synthesis: {
-            audio: {
-              metadataoptions: { sentenceBoundaryEnabled: 'false', wordBoundaryEnabled: 'false' },
-              outputFormat: 'audio-24khz-48kbitrate-mono-mp3',
-            },
-          },
-        },
-      }),
-  );
-
-  const rate = Math.round((speed - 1) * 100);
-  const ssml =
-    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>` +
-    `<voice name='${voice}'><prosody pitch='+0Hz' rate='${rate >= 0 ? '+' : ''}${rate}%' volume='+0%'>` +
-    `${escapeXml(text)}</prosody></voice></speak>`;
-  ws.send(
-    `X-RequestId:${crypto.randomUUID().replace(/-/g, '')}\r\nContent-Type:application/ssml+xml\r\n` +
-      `X-Timestamp:${new Date().toString()}Z\r\nPath:ssml\r\n\r\n${ssml}`,
-  );
-
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('edge timeout')), 30000));
-  await Promise.race([finished, timeout]);
-  ws.close();
-
-  const total = chunks.reduce((sum, c) => sum + c.length, 0);
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
-}
-
-async function edgeGec() {
-  const ticks = Math.floor(Date.now() / 1000 + 11644473600) * 10000000;
-  const rounded = Math.floor(ticks / 300000000) * 300000000;
-  const data = new TextEncoder().encode(`${rounded}${EDGE_TOKEN}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-}
 
 async function facebookTts({ text, voice, env }) {
   if (!env.HF_TOKEN) {

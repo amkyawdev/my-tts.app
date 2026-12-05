@@ -72,7 +72,7 @@ class _VoicePickerState extends State<VoicePicker> {
         ),
         const SizedBox(height: 10),
         if (voices.isEmpty)
-          Text(l.t('gen.empty'), style: Theme.of(context).textTheme.bodySmall)
+          Text(l.t('gen.noVoices'), style: Theme.of(context).textTheme.bodySmall)
         else
           Container(
             constraints: const BoxConstraints(maxHeight: 208),
