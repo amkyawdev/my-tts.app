@@ -29,6 +29,7 @@ abstract final class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static const _fallback = <String>[
+    'NotoSansMyanmar',
     'Inter',
     'Noto Sans Myanmar',
     'Padauk',

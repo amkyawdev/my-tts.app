@@ -352,12 +352,17 @@ async function edgeGec() {
 }
 
 async function facebookTts({ text, voice, env }) {
+  if (!env.HF_TOKEN) {
+    return fail('HF_TOKEN is not configured on this Worker', 501);
+  }
   const model = (voice || 'facebook/mms-tts-mya').toString();
-  const headers = { 'content-type': 'application/json' };
-  if (env.HF_TOKEN) headers.authorization = `Bearer ${env.HF_TOKEN}`;
+  const headers = {
+    'content-type': 'application/json',
+    authorization: `Bearer ${env.HF_TOKEN}`,
+  };
 
   const attempt = async (name) =>
-    fetch(`https://api-inference.huggingface.co/models/${name}`, {
+    fetch(`https://router.huggingface.co/hf-inference/models/${name}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ inputs: text }),
