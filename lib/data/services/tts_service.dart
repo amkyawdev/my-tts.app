@@ -364,8 +364,7 @@ class TtsService {
 
   /// Gemini auto-detects the language; a short instruction keeps Burmese text
   /// from drifting into a neighbouring language.
-  static String _burmesePrompt(String text) =>
-      'Read the following Burmese text aloud in Burmese, exactly as written:\n$text';
+  static String _burmesePrompt(String text) => 'Say in Burmese: $text';
 
   static String _escapeXml(String value) => value
       .replaceAll('&', '&amp;')

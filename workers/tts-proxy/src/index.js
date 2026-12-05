@@ -116,7 +116,7 @@ async function geminiTts({ key, model, voice, text }) {
           {
             parts: [
               {
-                text: `Read the following Burmese text aloud in Burmese, exactly as written:\n${text}`,
+                text: `Say in Burmese: ${text}`,
               },
             ],
           },
