@@ -57,6 +57,10 @@ const Map<String, String> mmStrings = {
   'gen.title': 'အသံထုတ်ခြင်း',
   'gen.subtitle': 'ရေးပါ၊ နားထောင်ပါ၊ ထုတ်ယူပါ။',
   'gen.provider': 'Provider',
+  'gen.auto': 'အလိုအလျောက်',
+  'gen.autoHint': 'Provider နဲ့ အသံကို အလိုအလျောက် ရွေးပေးသည်။',
+  'gen.offline': 'အော့ဖ်လိုင်း',
+  'gen.offlineHint': 'Key မတွေ့လို့ အော့ဖ်လိုင်း မြန်မာအသံကို သုံးသည်။',
   'gen.model': 'မော်ဒယ်',
   'gen.voice': 'မြန်မာအသံ',
   'gen.voiceFilter': 'အသံ စစ်ထုတ်',
@@ -133,6 +137,8 @@ const Map<String, String> mmStrings = {
   'settings.termsBody':
       'ထုတ်လုပ်တဲ့ အကြောင်းအရာအတွက် ကိုယ်တိုင် တာဝန်ရှိပြီး provider တစ်ခုစီရဲ့ စည်းကမ်းကို လိုက်နာရမည်။ API Key များ သင့်စက်ထဲမှာသာ သိမ်းသည်။ ထုတ်လုပ်ထားတဲ့ အသံကို ဒီ app က ဘယ်နေရာမှ မတင်ပါ။',
   'settings.storage': 'သိုလှောင်မှု',
+  'settings.proxy': 'Backend proxy',
+  'settings.proxyHint': 'API Key များကို ဒီ Worker ဆီ ပို့ပြီး provider ကို ခေါ်ပေးသည်။',
   'settings.storageHint': 'မှတ်တမ်းနဲ့ ဆက်တင်များ ဒီစက်ထဲမှာသာ ရှိသည်။',
   'settings.clearHistory': 'မှတ်တမ်း ရှင်းမည်',
   'settings.historyCleared': 'မှတ်တမ်း ရှင်းပြီး',
@@ -145,13 +151,15 @@ const Map<String, String> mmStrings = {
       'ဆက်တင်ဖွင့်၊ provider key ထည့်၊ ပြီးရင် အသံထုတ်စာမျက်နှာကို ပြန်သွားပါ။ Provider နဲ့ မြန်မာအသံ ရွေးပြီး စကားလုံး ၅,၀၀၀ အထိ ထည့်ကာ ထုတ်မည် နှိပ်ပါ။',
   'docs.providers': 'Provider များ',
   'docs.providersBody':
-      'AI Studio နဲ့ Gemini က Generative Language API တူတူဖြစ်ပြီး PCM အကြမ်း ပြန်ပေးတာကို app က WAV အဖြစ် ထုပ်ပိုးပေးသည်။ ElevenLabs က MP3 ပြန်ပြီး multilingual v2 မှာ မြန်မာစာ ပံ့ပိုးသည်။ Google Cloud TTS မှာ my-MM Standard နဲ့ WaveNet အသံများ ရှိသည်။ OpenAI-compatible endpoint မှန်သမျှ စိတ်ကြိုက် provider နဲ့ ချိတ်နိုင်သည်။',
+      'ရွေးချယ်စာရင်းမှာ AI Studio၊ Gemini၊ ElevenLabs ရှိပြီး Auto က key ရှိတဲ့ ပထမ provider ကို ရွေးသည်။ AI Studio/Gemini က PCM အကြမ်း ပြန်ပေးတာကို WAV အဖြစ် ထုပ်ပိုးသည်။ ElevenLabs က MP3 ပြန်ပြီး multilingual v2 မှာ မြန်မာစာ ပံ့ပိုးသည်။ Edge နဲ့ Facebook MMS က Worker ကတဆင့် အော့ဖ်လိုင်း အလုပ်လုပ်ပြီး my-MM မရရင် အင်္ဂလိပ်သုံးသည်။',
   'docs.srt': 'SRT နဲ့ TXT ထည့်သွင်းမှု',
   'docs.srtBody':
       '.srt ဖိုင် တင်ရင် နံပါတ်နဲ့ အချိန်တံဆိပ်တွေကို ဖယ်ပြီး စကားပြောလိုင်းတွေကိုပဲ ယူသည်။ .txt ကို အတိုင်း ဖတ်သည်။ နှစ်မျိုးလုံး စကားလုံး ၅,၀၀၀ ကန့်သတ်ချက်ထဲ ပါသည်။',
   'docs.cors': 'Web မှာ CORS',
   'docs.corsBody':
       'Browser တွေက provider API အချို့ကို တိုက်ရိုက်ခေါ်ခွင့် မပြုပါ။ Cloudflare Worker လို proxy သေးသေးတစ်ခု ရှေ့ခံပြီး provider ရဲ့ Base URL ကို အဲဒီ proxy သတ်မှတ်ပါ။',
+  'docs.proxy': 'Backend proxy',
+  'docs.proxyBody': 'သင့် key ကို ဆက်တင်ကနေ Worker ဆီ ပို့ပြီး Worker က provider ကို ခေါ်ကာ အသံ ပြန်ပေးသည်။ Server ဘက်မှာ ဘာမှ မသိမ်းပါ။ Edge နဲ့ Facebook အော့ဖ်လိုင်း engine များကိုလည်း အဲဒီ Worker က မောင်းနှင်သည်၊ မြန်မာအသံ မရရင် အင်္ဂလိပ်ကို ပြောင်းသုံးသည်။',
   'docs.limits': 'ကန့်သတ်ချက်နဲ့ format',
   'docs.limitsBody':
       'တစ်ခါထုတ် စကားလုံး ၅,၀၀၀။ Gemini က WAV၊ ElevenLabs/Google Cloud/OpenAI-compatible က MP3 ပေးသည်။ လက်ရှိ provider မထုတ်နိုင်တဲ့ format ခလုတ်ကို ပိတ်ထားမည်။',

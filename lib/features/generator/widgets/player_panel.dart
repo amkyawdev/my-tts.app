@@ -80,6 +80,18 @@ class PlayerPanel extends StatelessWidget {
                       label: Text(l.t('gen.downloadMp3')),
                     ),
                   ),
+                  if (result != null &&
+                      result.format != AudioFormat.wav &&
+                      result.format != AudioFormat.mp3) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _download(context, gen),
+                        icon: const Icon(Icons.download_rounded, size: 16),
+                        label: Text(result.format.ext.toUpperCase()),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               if (gen.error != null) ...[

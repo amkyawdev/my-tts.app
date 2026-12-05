@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_tts_web/core/utils/text.dart';
 import 'package:my_tts_web/data/audio/wav.dart';
+import 'package:my_tts_web/data/models/tts_models.dart';
 import 'package:my_tts_web/data/services/provider_registry.dart';
 
 void main() {
@@ -59,7 +60,29 @@ void main() {
 
     test('lookup resolves built-in ids', () {
       expect(ProviderRegistry.byId('missing', const []), isNull);
-      expect(ProviderRegistry.byId('gemini', const [])?.name, contains('Gemini'));
+      expect(ProviderRegistry.byId('ai-studio', const [])?.name, contains('AI Studio'));
+      expect(ProviderRegistry.byId('edge', const [])?.kind.isOffline, isTrue);
+    });
+
+    test('picker hides the offline engines', () {
+      final pickable = ProviderRegistry.pickable(const []);
+      expect(pickable.map((p) => p.id).toList(), ['ai-studio', 'gemini', 'elevenlabs']);
+      expect(pickable.any((p) => p.kind.isOffline), isFalse);
+    });
+
+    test('every listed speaker can speak Burmese', () {
+      for (final provider in ProviderRegistry.builtIn) {
+        for (final voice in provider.voices) {
+          expect(voice.myanmar, isTrue, reason: '${provider.id}/${voice.id}');
+          expect(voice.locale.startsWith('my'), isTrue, reason: '${provider.id}/${voice.id}');
+        }
+      }
+    });
+
+    test('edge lists Burmese voices only', () {
+      final edge = ProviderRegistry.byId('edge', const [])!;
+      expect(edge.voices.map((v) => v.id).toList(), ['my-MM-NilarNeural', 'my-MM-ThihaNeural']);
+      expect(edge.requiresKey, isFalse);
     });
   });
 }

@@ -21,6 +21,7 @@ class PrefsStore {
   static const _kConfigs = 'tts.configs';
   static const _kCustom = 'tts.customProviders';
   static const _kAutoPlay = 'tts.autoPlay';
+  static const _kProxy = 'tts.proxyUrl';
 
   ThemeMode readTheme() => ThemeMode.values.asNameMap()[_p.getString(_kTheme) ?? ''] ?? ThemeMode.system;
   Future<void> writeTheme(ThemeMode mode) => _p.setString(_kTheme, mode.name);
@@ -29,6 +30,13 @@ class PrefsStore {
   Future<void> writeLang(AppLang lang) => _p.setString(_kLang, lang.name);
 
   bool readAutoPlay() => _p.getBool(_kAutoPlay) ?? true;
+
+  String readProxyUrl() {
+    final value = _p.getString(_kProxy);
+    return (value == null || value.isEmpty) ? 'https://tts.burme.workers.dev' : value;
+  }
+
+  Future<void> writeProxyUrl(String value) => _p.setString(_kProxy, value);
   Future<void> writeAutoPlay(bool value) => _p.setBool(_kAutoPlay, value);
 
   UserProfile readProfile() => _decode(_p.getString(_kProfile), UserProfile.fromJson) ?? const UserProfile();

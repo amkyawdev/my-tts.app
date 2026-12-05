@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/layout.dart';
+import '../../data/services/provider_registry.dart';
 import '../../state/generator_controller.dart';
 import 'widgets/history_panel.dart';
 import 'widgets/player_panel.dart';
@@ -42,9 +43,17 @@ class GeneratorPage extends StatelessWidget {
                 ],
               ),
               StatusPill(
-                label: gen.hasKey ? l.t('gen.statusKey') : l.t('gen.statusNoKey'),
-                color: gen.hasKey ? T.teal : T.amber,
-                icon: gen.hasKey ? Icons.key_rounded : Icons.key_off_rounded,
+                label: gen.isOfflineEngine
+                    ? l.t('gen.offline')
+                    : gen.hasKey
+                    ? l.t('gen.statusKey')
+                    : l.t('gen.statusNoKey'),
+                color: gen.isOfflineEngine || !gen.hasKey ? T.amber : T.teal,
+                icon: gen.isOfflineEngine
+                    ? Icons.cloud_off_rounded
+                    : gen.hasKey
+                    ? Icons.key_rounded
+                    : Icons.key_off_rounded,
               ),
               StatusPill(
                 label: gen.isBusy ? l.t('gen.statusBusy') : l.t('gen.ready'),
@@ -141,26 +150,45 @@ class _ProviderCard extends StatelessWidget {
 
     return SectionCard(
       title: l.t('gen.provider'),
-      trailing: Text(
-        '${gen.voices.length} ${l.t('home.statVoices')}',
-        style: Theme.of(context).textTheme.bodySmall,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (gen.isOfflineEngine)
+            StatusPill(label: l.t('gen.offline'), color: T.amber)
+          else if (gen.isAuto)
+            StatusPill(label: l.t('gen.auto'), color: Theme.of(context).colorScheme.primary),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DropdownButtonFormField<String>(
-            key: ValueKey('provider-${gen.providerId}'),
+            key: ValueKey('provider-${gen.providerId}-${gen.provider.id}'),
             initialValue: gen.providerId,
             isExpanded: true,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.hub_outlined, size: 18)),
             items: [
-              for (final provider in app.providers)
+              DropdownMenuItem(
+                value: 'auto',
+                child: Text(
+                  gen.isAuto ? '${l.t('gen.auto')} · ${gen.provider.name}' : l.t('gen.auto'),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              for (final provider in ProviderRegistry.pickable(app.customProviders))
                 DropdownMenuItem(value: provider.id, child: Text(provider.name)),
             ],
             onChanged: (id) {
               if (id != null) gen.setProvider(id);
             },
           ),
+          if (gen.isAuto) ...[
+            const SizedBox(height: 6),
+            Text(
+              gen.isOfflineEngine ? l.t('gen.offlineHint') : l.t('gen.autoHint'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+            ),
+          ],
           if (models.isNotEmpty) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
@@ -180,15 +208,13 @@ class _ProviderCard extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           FieldLabel(
-            l.t('gen.voice'),
-            trailing: Text(
-              gen.voice.label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
+            '${l.t('gen.voice')} · ${gen.voice.label}',
+            trailing: gen.isAuto
+                ? StatusPill(
+                    label: l.t('gen.auto'),
+                    color: Theme.of(context).colorScheme.primary,
+                  )
+                : null,
           ),
           VoicePicker(
             l10n: l,

@@ -36,7 +36,7 @@ class GeneratorController extends ChangeNotifier {
 
   static const wordLimit = 5000;
 
-  String _providerId = 'gemini';
+  String _providerId = 'auto';
   String? _voiceId;
   String _text = '';
   double _speed = 1.0;
@@ -58,12 +58,32 @@ class GeneratorController extends ChangeNotifier {
   bool get isPlaying => _playing;
   bool get isLoadingVoices => _loadingVoices;
 
-  TtsProviderSpec get provider =>
-      ProviderRegistry.byId(_providerId, app.customProviders) ?? ProviderRegistry.builtIn.first;
+  bool get isAuto => _providerId == 'auto';
+
+  /// Auto mode picks the first keyed provider, then falls back to the offline
+  /// engines so the app still speaks Burmese without a key.
+  TtsProviderSpec get provider {
+    if (isAuto) {
+      for (final id in ProviderRegistry.autoOrder) {
+        final spec = ProviderRegistry.byId(id, app.customProviders);
+        if (spec != null && app.hasKey(spec.id)) return spec;
+      }
+      return ProviderRegistry.byId('edge', app.customProviders) ?? ProviderRegistry.builtIn.first;
+    }
+    return ProviderRegistry.byId(_providerId, app.customProviders) ?? ProviderRegistry.builtIn.first;
+  }
+
+  bool get isOfflineEngine => provider.kind.isOffline;
 
   ProviderConfig get config => app.configFor(provider.id);
 
-  List<TtsVoice> get voices => _remoteVoices.isEmpty ? provider.voices : _remoteVoices;
+  /// Speaker list is Myanmar-only: providers that cannot speak Burmese are
+  /// hidden from the picker instead of showing English voices.
+  List<TtsVoice> get voices {
+    final all = _remoteVoices.isEmpty ? provider.voices : _remoteVoices;
+    final burmese = all.where((v) => v.myanmar).toList(growable: false);
+    return burmese.isEmpty ? all : burmese;
+  }
 
   TtsVoice get voice {
     for (final v in voices) {
@@ -163,6 +183,7 @@ class GeneratorController extends ChangeNotifier {
         provider: spec,
         config: config,
         apiKey: key ?? '',
+        proxyUrl: app.proxyUrl,
         voice: voice,
         text: trimmed,
         speed: _speed,
@@ -240,13 +261,13 @@ class GeneratorController extends ChangeNotifier {
     final current = _result;
     if (current == null) return null;
     final stamp = DateTime.now().millisecondsSinceEpoch;
-    final isWav = current.format == AudioFormat.wav;
+    final mp3 = current.format == AudioFormat.mp3;
     return FileSaver.instance.saveFile(
       name: 'myanmar-tts-$stamp',
       bytes: current.bytes,
       ext: current.format.ext,
-      mimeType: isWav ? MimeType.custom : MimeType.mp3,
-      customMimeType: isWav ? 'audio/wav' : null,
+      mimeType: mp3 ? MimeType.mp3 : MimeType.custom,
+      customMimeType: mp3 ? null : current.format.mime,
     );
   }
 

@@ -4,69 +4,81 @@ Burmese text to speech, one editor for every provider. Flutter web first, with
 Android and iOS from the same codebase.
 
 **မြန်မာစာသားကို အသံဖိုင်အဖြစ် ပြောင်းလဲပေးတဲ့ Flutter app။**
-AI Studio/Gemini၊ ElevenLabs၊ Google Cloud TTS နဲ့ OpenAI-compatible
-endpoint အားလုံးကို editor တစ်ခုတည်းကနေ သုံးနိုင်ပါတယ်။
+AI Studio၊ Gemini၊ ElevenLabs နဲ့ အော့ဖ်လိုင်း Edge/Facebook အသံများကို
+editor တစ်ခုတည်းကနေ သုံးနိုင်ပါတယ်။
 
 ## Screens
 
 | Route | Screen | What it does |
 |---|---|---|
 | `/` | Get started | Hero, provider/voice stats, three-step walkthrough, CTA |
-| `/generator` | Generator | Provider + model picker, Myanmar speaker list, script editor with SRT/TXT upload, speed, generate, waveform, play, WAV/MP3 download, history |
-| `/docs` | Docs | Searchable quick start, provider notes, CORS, limits, key handling |
+| `/generator` | Generator | Auto provider + speaker, script editor with SRT/TXT upload, speed, generate, waveform, play, WAV/MP3 download, history |
+| `/docs` | Docs | Searchable quick start, providers, SRT, CORS, proxy, limits, keys |
 | `/about` | About | App, project, admin, stack |
 | `/download` | Download app | Android/iOS cards, web entry point, requirements |
 | `/profile` | User info | 30 generated avatars (15 boy, 15 girl), name, Gmail, phone, gender |
-| `/settings` | Settings | Light/dark/system theme, mm/en language, API keys, custom providers, autoplay, clear history, terms |
+| `/settings` | Settings | Light/dark/system, mm/en, API keys, backend proxy, custom providers, autoplay, clear history, terms |
 
 ## Providers
 
+The picker shows **Auto**, **AI Studio TTS**, **Gemini TTS** and **ElevenLabs**.
+
+- **Auto** picks the first provider that has a key (AI Studio → Gemini →
+  ElevenLabs). With no key it falls back to the offline engine, so the app still
+  speaks Burmese out of the box.
+- **Speaker** is chosen automatically too: the first Burmese voice of the active
+  provider. Pick another one any time; switching provider resets to auto.
+
 | Provider | Protocol | Key | Output |
 |---|---|---|---|
-| AI Studio · Gemini TTS | `generativelanguage.googleapis.com` | required | 24 kHz PCM wrapped to WAV locally |
-| Burme backend | `POST /api/tts` on the project Cloudflare Worker | not required | MP3 |
+| AI Studio TTS | `generativelanguage.googleapis.com` | required | 24 kHz PCM wrapped to WAV |
+| Gemini TTS | same API, Pro model | required | WAV |
 | ElevenLabs | `/v1/text-to-speech/{voice}` | required | MP3 |
-| Google Cloud TTS | `/v1/text:synthesize` | required | MP3 |
-| OpenAI-compatible | `/audio/speech` | required | MP3 |
+| Edge TTS (offline) | Worker → Microsoft read-aloud | none | MP3, `my-MM-NilarNeural` / `my-MM-ThihaNeural` |
+| Facebook MMS (offline) | Worker → HF `facebook/mms-tts-mya` | none | FLAC |
 
-Providers are data, not code paths: `lib/data/services/provider_registry.dart`
-holds the built-in catalogue, and **Settings → Add provider** persists new ones
-to local storage. A new engine needs an adapter method in `TtsService` only when
-its HTTP shape is new.
+Offline engines stay out of the picker. The speaker list only ever contains
+voices that can speak Burmese; if the Worker cannot reach a Burmese voice it
+falls back to English on the server, so the UI never offers an English speaker.
 
-## Backend
+## Backend proxy
 
-The project Worker lives at `https://tts.burme.workers.dev`.
+Every API call goes through the Worker, so user keys never face provider CORS
+rules and are never stored server side.
 
 ```
-GET  /health    -> {"status":"ok","service":"ai-studio-tts-worker","version":"2.2.0"}
-POST /api/tts   -> {text, voice, speed} -> audio/mpeg
+POST {proxy}/api/proxy   { provider, kind, model, voice, locale, text, speed, apiKey } -> audio
+POST {proxy}/api/tts     { engine: "edge" | "facebook", text, voice, speed }            -> audio
+GET  {proxy}/health
 ```
 
-It currently answers `500 {"error":"ElevenLabs API key not configured"}` because
-the Worker secret is missing. Set it once with Wrangler:
+Set the URL in **Settings → Backend proxy** (default
+`https://tts.burme.workers.dev`). The Worker source lives in
+[`workers/tts-proxy`](workers/tts-proxy):
 
 ```bash
-wrangler secret put ELEVENLABS_API_KEY --name ai-studio-tts-worker
+cd workers/tts-proxy
+wrangler deploy                       # publishes the script
+wrangler secret put HF_TOKEN          # optional, for Facebook MMS
 ```
 
-No key or token is compiled into this client. If you deploy a Worker yourself,
-point the provider's **Base URL** at it in Settings.
+Then point the `tts.burme.workers.dev` route at that script (or set the proxy URL
+to the `*.workers.dev` host of the new script). Nothing is compiled into the
+client: no keys, no tokens.
 
 ## Run
 
 ```bash
 flutter pub get
-flutter run -d chrome          # web
-flutter run -d <device>        # android / ios
+flutter run -d chrome
+flutter build web --release --base-href /my-tts-web/
 ```
 
-Build:
+## GitHub Pages
 
-```bash
-flutter build web --release
-flutter build apk --release
-```
+`.github/workflows/pages.yml` builds, tests and publishes `build/web` on every
+push to `main`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
+The app then lives at `https://<user>.github.io/my-tts-web/`.
 
 ## Test
 
@@ -75,8 +87,8 @@ flutter test
 flutter analyze
 ```
 
-Covers the WAV header writer, SRT stripping, the provider registry, and widget
-layout at 1440 px and 390 px wide.
+13 tests: WAV header writer, SRT stripping, registry + picker rules, offline
+voice fallbacks, and widget layout at 1440 px and 390 px.
 
 ## Architecture
 
@@ -93,33 +105,31 @@ lib/
     audio/wav.dart             PCM16 -> RIFF/WAVE
     models/                    TtsProviderSpec, TtsVoice, TtsResult, HistoryItem, UserProfile
     services/
-      provider_registry.dart   built-in providers + 30 Gemini voices
-      tts_service.dart         HTTP adapters per ProviderKind
+      provider_registry.dart   built-in providers + auto order + 30 Gemini voices
+      tts_service.dart         direct adapters and Worker proxy/offline routes
       key_store.dart           KeyStore.secure (platform) / KeyStore.memory (tests)
-      prefs_store.dart         theme, language, profile, history, configs, custom providers
+      prefs_store.dart         theme, language, profile, history, configs, proxy URL
   features/                    one folder per route
   l10n/                        mm/en string maps (no codegen)
   state/
-    app_state.dart             settings, profile, history, key presence
-    generator_controller.dart  script, voice, speed, generation, playback, download
+    app_state.dart             settings, profile, history, key presence, proxy URL
+    generator_controller.dart  auto provider/speaker, generation, playback, download
+workers/tts-proxy/             Cloudflare Worker: /api/proxy, /api/tts, /health
 ```
 
-State is plain `ChangeNotifier` behind `InheritedNotifier`, so there is no
-codegen and no third-party state package. Audio playback uses
-`audioplayers` `BytesSource`, so WAV/MP3 bytes never touch disk before playback.
+State is plain `ChangeNotifier` behind `InheritedNotifier`: no codegen, no
+third-party state package. Playback uses `audioplayers` `BytesSource`, so audio
+bytes never touch disk before playing.
 
 ## Notes
 
-- **Keys** are written to the platform secure store (Keychain, Keystore,
-  encrypted web storage) and are only ever sent to the selected provider.
-- **CORS**: browsers block direct calls to some provider APIs. Put a proxy in
-  front (the project Worker does this for ElevenLabs) and set the provider Base
-  URL to it.
-- **Formats**: Gemini returns PCM, so the app offers WAV only. MP3 buttons stay
-  disabled for providers that cannot produce MP3.
-- **5,000 word cap** per render, enforced in the editor and in the controller.
-- **Kotlin layer**: the Android app is a standard Flutter host today. Native
-  share-sheet and media-session hooks are the next step.
+- **Keys** live in the platform secure store (Keychain, Keystore, encrypted web
+  storage) and are sent only to the configured proxy or provider.
+- **Formats**: Gemini returns PCM, so the app offers WAV only. MP3 stays disabled
+  for providers that cannot produce MP3; other formats get their own button.
+- **5,000 word cap** per render, enforced in the editor and the controller.
+- **Kotlin layer**: Android is a standard Flutter host today. Native share-sheet
+  and media-session hooks are the next step.
 
 ## License
 

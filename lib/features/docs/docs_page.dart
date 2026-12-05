@@ -20,6 +20,7 @@ class _DocsPageState extends State<DocsPage> {
     ('docs.providers', 'docs.providersBody'),
     ('docs.srt', 'docs.srtBody'),
     ('docs.cors', 'docs.corsBody'),
+    ('docs.proxy', 'docs.proxyBody'),
     ('docs.limits', 'docs.limitsBody'),
     ('docs.keys', 'docs.keysBody'),
   ];

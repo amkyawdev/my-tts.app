@@ -57,6 +57,10 @@ const Map<String, String> enStrings = {
   'gen.title': 'Generator',
   'gen.subtitle': 'Compose, listen, export.',
   'gen.provider': 'Provider',
+  'gen.auto': 'Auto',
+  'gen.autoHint': 'Provider and speaker are picked automatically.',
+  'gen.offline': 'Offline',
+  'gen.offlineHint': 'No key found, so the offline Burmese voice is used.',
   'gen.model': 'Model',
   'gen.voice': 'Myanmar speaker',
   'gen.voiceFilter': 'Filter voices',
@@ -133,6 +137,8 @@ const Map<String, String> enStrings = {
   'settings.termsBody':
       'You are responsible for the content you synthesize and for complying with each provider terms. API keys are stored on your device. Generated audio is not uploaded anywhere by this app.',
   'settings.storage': 'Storage',
+  'settings.proxy': 'Backend proxy',
+  'settings.proxyHint': 'API keys are sent to this Worker, which calls the provider for you.',
   'settings.storageHint': 'History and preferences stay on this device.',
   'settings.clearHistory': 'Clear history',
   'settings.historyCleared': 'History cleared',
@@ -145,13 +151,15 @@ const Map<String, String> enStrings = {
       'Open Settings, paste a provider key, then return to the Generator. Choose a provider and a Myanmar speaker, paste up to 5,000 words, and press Generate.',
   'docs.providers': 'Providers',
   'docs.providersBody':
-      'AI Studio and Gemini share the Generative Language API and return raw PCM, which the app wraps as WAV. ElevenLabs returns MP3 and supports Burmese on multilingual v2. Google Cloud TTS exposes my-MM Standard and WaveNet voices. Any OpenAI-compatible endpoint works through the custom provider.',
+      'The picker offers AI Studio, Gemini and ElevenLabs; Auto picks the first provider that has a key. AI Studio and Gemini return raw PCM, wrapped as WAV locally. ElevenLabs returns MP3 and supports Burmese on multilingual v2. Edge and Facebook MMS run offline through the Worker, using my-MM when available and English otherwise.',
   'docs.srt': 'SRT and TXT input',
   'docs.srtBody':
       'Upload an .srt file and the app strips indexes and timestamps, keeping only the dialogue lines. .txt files are read as-is. Both count toward the 5,000 word limit.',
   'docs.cors': 'CORS on the web',
   'docs.corsBody':
       'Browsers block direct calls to some provider APIs. Put a small proxy in front of the provider — a Cloudflare Worker is enough — and set the provider Base URL to that proxy.',
+  'docs.proxy': 'Backend proxy',
+  'docs.proxyBody': 'Your key is posted to the Worker in Settings, which calls the provider and returns audio. Nothing is stored server side. The same Worker runs the Edge and Facebook offline engines, so a missing Burmese voice falls back to English instead of failing.',
   'docs.limits': 'Limits and formats',
   'docs.limitsBody':
       '5,000 words per render. Gemini yields WAV; ElevenLabs, Google Cloud and OpenAI-compatible yield MP3. A format button is disabled when the active provider cannot produce it.',

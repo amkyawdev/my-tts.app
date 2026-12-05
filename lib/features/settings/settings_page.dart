@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/layout.dart';
 import '../../data/models/tts_models.dart';
 import '../../l10n/strings.dart';
+import '../../state/app_state.dart';
 import 'add_provider_dialog.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -202,6 +203,18 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           SectionCard(
+            title: l.t('settings.proxy'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.t('settings.proxyHint'), style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                _ProxyField(app: app),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
             title: l.t('settings.storage'),
             child: Row(
               children: [
@@ -232,6 +245,52 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProxyField extends StatefulWidget {
+  const _ProxyField({required this.app});
+
+  final AppState app;
+
+  @override
+  State<_ProxyField> createState() => _ProxyFieldState();
+}
+
+class _ProxyFieldState extends State<_ProxyField> {
+  late final TextEditingController _controller = TextEditingController(text: widget.app.proxyUrl);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.app.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            decoration: const InputDecoration(
+              hintText: 'https://tts.example.workers.dev',
+              prefixIcon: Icon(Icons.cloud_outlined, size: 18),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: () async {
+            await widget.app.setProxyUrl(_controller.text);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.t('c.save'))));
+          },
+          child: Text(l.t('c.save')),
+        ),
+      ],
     );
   }
 }

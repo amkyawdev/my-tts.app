@@ -52,7 +52,6 @@ class _AddProviderDialogState extends State<AddProviderDialog> {
                   DropdownMenuItem(value: ProviderKind.elevenLabs, child: Text('ElevenLabs')),
                   DropdownMenuItem(value: ProviderKind.googleCloud, child: Text('Google Cloud TTS')),
                   DropdownMenuItem(value: ProviderKind.gemini, child: Text('Gemini / AI Studio')),
-                  DropdownMenuItem(value: ProviderKind.burme, child: Text('Burme backend')),
                 ],
                 onChanged: (value) => setState(() => _kind = value ?? _kind),
               ),

@@ -20,6 +20,9 @@ class AppState extends ChangeNotifier {
   Map<String, ProviderConfig> _configs = {};
   List<TtsProviderSpec> _customProviders = const [];
   bool _autoPlay = true;
+  String _proxyUrl = kDefaultProxyUrl;
+
+  static const kDefaultProxyUrl = 'https://tts.burme.workers.dev';
   final Set<String> _keyed = {};
 
   ThemeMode get themeMode => _themeMode;
@@ -29,6 +32,7 @@ class AppState extends ChangeNotifier {
   List<HistoryItem> get history => _history;
   List<TtsProviderSpec> get customProviders => _customProviders;
   bool get autoPlay => _autoPlay;
+  String get proxyUrl => _proxyUrl;
   KeyStore get keys => _keys;
 
   List<TtsProviderSpec> get providers => [...ProviderRegistry.builtIn, ..._customProviders];
@@ -41,6 +45,7 @@ class AppState extends ChangeNotifier {
     _configs = _prefs.readConfigs();
     _customProviders = _prefs.readCustomProviders();
     _autoPlay = _prefs.readAutoPlay();
+    _proxyUrl = _prefs.readProxyUrl();
     final keys = await Future.wait([
       for (final provider in providers) _keys.read(provider.id),
     ]);
@@ -86,6 +91,12 @@ class AppState extends ChangeNotifier {
   Future<void> setLang(AppLang lang) async {
     _lang = lang;
     await _prefs.writeLang(lang);
+    notifyListeners();
+  }
+
+  Future<void> setProxyUrl(String value) async {
+    _proxyUrl = value.trim();
+    await _prefs.writeProxyUrl(_proxyUrl);
     notifyListeners();
   }
 

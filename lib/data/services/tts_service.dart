@@ -28,13 +28,18 @@ class TtsService {
     required TtsVoice voice,
     required String text,
     required double speed,
+    String? proxyUrl,
   }) {
+    final proxy = (proxyUrl ?? '').trim().isEmpty ? '' : _base(proxyUrl!);
+    if (provider.kind.isOffline) return _offline(provider, proxy, voice, text, speed);
+    if (proxy.isNotEmpty) return _viaProxy(provider, proxy, config, apiKey, voice, text, speed);
+
     return switch (provider.kind) {
       ProviderKind.gemini => _gemini(provider, config, apiKey, voice, text),
       ProviderKind.elevenLabs => _elevenLabs(provider, config, apiKey, voice, text, speed),
       ProviderKind.googleCloud => _googleCloud(provider, config, apiKey, voice, text, speed),
       ProviderKind.openAiCompatible => _openAi(provider, config, apiKey, voice, text, speed),
-      ProviderKind.burme => _burme(provider, config, voice, text, speed),
+      _ => throw TtsException('This provider is not available in direct mode.'),
     };
   }
 
@@ -230,20 +235,72 @@ class TtsService {
     );
   }
 
-  /// Project Cloudflare Worker: POST /api/tts {text, voice, speed} -> audio.
-  Future<TtsResult> _burme(
+  /// Every call can be relayed through the project Worker so user keys never
+  /// face the provider directly from the browser.
+  Future<TtsResult> _viaProxy(
     TtsProviderSpec provider,
+    String proxy,
     ProviderConfig config,
+    String apiKey,
     TtsVoice voice,
     String text,
     double speed,
   ) async {
-    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://tts.burme.workers.dev');
     final resp = await _client
         .post(
-          Uri.parse('$base/api/tts'),
+          Uri.parse('$proxy/api/proxy'),
           headers: {'content-type': 'application/json'},
-          body: jsonEncode({'text': text, 'voice': voice.id, 'speed': speed}),
+          body: jsonEncode({
+            'provider': provider.id,
+            'kind': provider.kind.name,
+            'model': config.model ?? provider.defaultModel,
+            'voice': voice.id,
+            'locale': voice.locale,
+            'text': text,
+            'speed': speed,
+            'apiKey': apiKey,
+          }),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    final mime = resp.headers['content-type'] ?? provider.nativeFormat.mime;
+    final format = mime.contains('wav')
+        ? AudioFormat.wav
+        : (mime.contains('mpeg') || mime.contains('mp3'))
+        ? AudioFormat.mp3
+        : provider.nativeFormat;
+    return TtsResult(
+      bytes: resp.bodyBytes,
+      format: format,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: provider.supportsSpeed,
+    );
+  }
+
+  /// Edge / Facebook engines are executed by the Worker: browsers cannot speak
+  /// their websocket or inference protocols directly.
+  Future<TtsResult> _offline(
+    TtsProviderSpec provider,
+    String proxy,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    if (proxy.isEmpty) {
+      throw TtsException('Offline voices need the backend proxy. Add it in Settings.');
+    }
+    final resp = await _client
+        .post(
+          Uri.parse('$proxy/api/tts'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({
+            'engine': provider.kind.name,
+            'text': text,
+            'voice': voice.id,
+            'speed': speed,
+          }),
         )
         .timeout(_timeout);
     if (resp.statusCode != 200) throw _error(resp);

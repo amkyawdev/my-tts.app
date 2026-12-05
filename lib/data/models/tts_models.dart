@@ -4,7 +4,8 @@ enum AudioFormat {
   mp3('mp3', 'audio/mpeg'),
   wav('wav', 'audio/wav'),
   opus('opus', 'audio/ogg'),
-  aac('aac', 'audio/aac');
+  aac('aac', 'audio/aac'),
+  flac('flac', 'audio/flac');
 
   const AudioFormat(this.ext, this.mime);
   final String ext;
@@ -18,6 +19,7 @@ class TtsVoice {
     this.gender = 'neutral',
     this.locale = 'my-MM',
     this.tags = const [],
+    this.myanmar = true,
   });
 
   final String id;
@@ -25,9 +27,16 @@ class TtsVoice {
   final String gender;
   final String locale;
   final List<String> tags;
+
+  /// Only voices that can speak Burmese are offered in the picker.
+  final bool myanmar;
 }
 
-enum ProviderKind { gemini, elevenLabs, googleCloud, openAiCompatible, burme }
+enum ProviderKind { gemini, elevenLabs, googleCloud, openAiCompatible, edge, facebook }
+
+extension ProviderKindX on ProviderKind {
+  bool get isOffline => this == ProviderKind.edge || this == ProviderKind.facebook;
+}
 
 class TtsProviderSpec {
   const TtsProviderSpec({
@@ -46,6 +55,7 @@ class TtsProviderSpec {
     this.builtIn = true,
     this.voicesAreRemote = false,
     this.requiresKey = true,
+    this.hidden = false,
   });
 
   final String id;
@@ -64,13 +74,23 @@ class TtsProviderSpec {
   final bool voicesAreRemote;
   final bool requiresKey;
 
+  /// Offline engines stay out of the provider picker.
+  final bool hidden;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'kind': kind.name,
     'voices': [
       for (final v in voices)
-        {'id': v.id, 'label': v.label, 'gender': v.gender, 'locale': v.locale, 'tags': v.tags},
+        {
+          'id': v.id,
+          'label': v.label,
+          'gender': v.gender,
+          'locale': v.locale,
+          'tags': v.tags,
+          'myanmar': v.myanmar,
+        },
     ],
     'models': models,
     'defaultModel': defaultModel,
@@ -83,6 +103,7 @@ class TtsProviderSpec {
     'builtIn': builtIn,
     'voicesAreRemote': voicesAreRemote,
     'requiresKey': requiresKey,
+    'hidden': hidden,
   };
 
   factory TtsProviderSpec.fromJson(Map<String, dynamic> j) => TtsProviderSpec(
@@ -97,6 +118,7 @@ class TtsProviderSpec {
           gender: v['gender'] as String? ?? 'neutral',
           locale: v['locale'] as String? ?? 'my-MM',
           tags: [for (final t in (v['tags'] as List? ?? const [])) t as String],
+          myanmar: v['myanmar'] as bool? ?? true,
         ),
     ],
     models: [for (final m in (j['models'] as List? ?? const [])) m as String],
@@ -110,6 +132,7 @@ class TtsProviderSpec {
     builtIn: j['builtIn'] as bool? ?? false,
     voicesAreRemote: j['voicesAreRemote'] as bool? ?? false,
     requiresKey: j['requiresKey'] as bool? ?? true,
+    hidden: j['hidden'] as bool? ?? false,
   );
 }
 
