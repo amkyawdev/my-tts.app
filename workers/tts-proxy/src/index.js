@@ -105,7 +105,7 @@ function providerKind(provider) {
 
 async function geminiTts({ key, model, voice, text }) {
   if (!key) return fail('Missing API key', 401);
-  const name = model || 'gemini-2.5-flash-preview-tts';
+  const name = model || 'gemini-3.8-flash-tts';
   const resp = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`,
     {
@@ -115,7 +115,7 @@ async function geminiTts({ key, model, voice, text }) {
         contents: [{ parts: [{ text }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || 'Kore' } } },
+          speechConfig: { voiceConfig: { voice: voice || 'Kore' } },
         },
       }),
     },
@@ -126,8 +126,11 @@ async function geminiTts({ key, model, voice, text }) {
   const inline = part?.inlineData || part?.inline_data;
   if (!inline?.data) return fail('Provider returned no audio', 502);
   const rate = Number(/rate=(\d+)/.exec(inline.mimeType || '')?.[1] || 24000);
-  const pcm = base64ToBytes(inline.data);
-  return audio(pcmToWav(pcm, rate), 'audio/wav');
+  const bytes = base64ToBytes(inline.data);
+  // 3.8 can return a finished WAV; older previews returned raw PCM.
+  const isRiff =
+    bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+  return audio(isRiff ? bytes : pcmToWav(bytes, rate), 'audio/wav');
 }
 
 async function elevenLabsTts({ key, model, voice, text, speed }) {

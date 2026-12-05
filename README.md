@@ -50,8 +50,8 @@ A Burmese text-to-speech studio that runs in the browser and on Android/iOS.
 
 | Provider | Key | Burmese | Output |
 |---|:---:|---|---|
-| **AI Studio TTS** (Gemini 2.5 Flash) | required | preview (`my-MM`) | PCM → WAV |
-| **Gemini TTS** (Gemini 2.5 Pro) | required | preview (`my-MM`) | PCM → WAV |
+| **AI Studio TTS** (Gemini 3.8 Flash) | required | preview (`my-MM`) | PCM → WAV |
+| **Gemini TTS** (Gemini 3.8 Flash-Lite) | required | preview (`my-MM`) | PCM → WAV |
 | **ElevenLabs** | required | `eleven_v3` | MP3 |
 | **Azure Speech** | required | native `my-MM` | MP3 |
 | **Offline Burmese** | — | keyless Google voice | MP3 |

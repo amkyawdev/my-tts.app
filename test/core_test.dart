@@ -101,6 +101,14 @@ void main() {
       expect(gender('Charon'), 'male');
     });
 
+    test('gemini points at a live TTS model', () {
+      for (final id in ['ai-studio', 'gemini']) {
+        final spec = ProviderRegistry.byId(id, const [])!;
+        expect(spec.defaultModel, 'gemini-3.8-flash-tts', reason: id);
+        expect(spec.models, contains('gemini-3.8-flash-tts'));
+      }
+    });
+
     test('elevenlabs defaults to a Burmese-capable model', () {
       final spec = ProviderRegistry.byId('elevenlabs', const [])!;
       expect(spec.defaultModel, 'eleven_v3');

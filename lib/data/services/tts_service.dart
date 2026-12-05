@@ -95,9 +95,7 @@ class TtsService {
             'generationConfig': {
               'responseModalities': ['AUDIO'],
               'speechConfig': {
-                'voiceConfig': {
-                  'prebuiltVoiceConfig': {'voiceName': voice.id},
-                },
+                'voiceConfig': {'voice': voice.id},
               },
             },
           }),
@@ -118,7 +116,10 @@ class TtsService {
       final data = inline['data'] as String?;
       if (data == null) continue;
       final mime = inline['mimeType'] as String? ?? 'audio/L16;codec=pcm;rate=24000';
-      final wav = pcm16ToWav(base64Decode(data), sampleRate: sampleRateFromMime(mime));
+      final raw = base64Decode(data);
+      // 3.8 models may return a finished WAV; older previews return raw PCM.
+      final isRiff = raw.length > 12 && raw[0] == 0x52 && raw[1] == 0x49 && raw[2] == 0x46 && raw[3] == 0x46;
+      final wav = isRiff ? raw : pcm16ToWav(raw, sampleRate: sampleRateFromMime(mime));
       return TtsResult(
         bytes: wav,
         format: AudioFormat.wav,
