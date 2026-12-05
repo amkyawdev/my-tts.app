@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html dist/index.html
+          cp icon.png dist/icon.png
           mkdir -p dist/app
           cp -r build/web/. dist/app/
           cp dist/app/index.html dist/app/404.html

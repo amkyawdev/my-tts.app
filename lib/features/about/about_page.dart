@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/layout.dart';
@@ -41,7 +42,7 @@ class AboutPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                StatusPill(label: 'v0.1.0', color: T.teal),
+                StatusPill(label: 'v${AppInfo.version}', color: T.teal),
               ],
             ),
           ),

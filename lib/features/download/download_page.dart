@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app.dart';
+import '../../core/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/layout.dart';
 
@@ -30,14 +31,14 @@ class DownloadPage extends StatelessWidget {
                   title: l.t('download.android'),
                   body: l.t('download.androidBody'),
                   action: l.t('download.apk'),
-                  meta: 'v0.1.0 · arm64',
+                  meta: 'v${AppInfo.version} · arm64',
                 ),
                 _PlatformCard(
                   icon: Icons.phone_iphone_rounded,
                   title: l.t('download.ios'),
                   body: l.t('download.iosBody'),
                   action: l.t('download.testflight'),
-                  meta: 'v0.1.0 · TestFlight',
+                  meta: 'v${AppInfo.version} · TestFlight',
                 ),
               ];
               if (!wide) {

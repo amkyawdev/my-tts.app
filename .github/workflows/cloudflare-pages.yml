@@ -36,6 +36,7 @@ jobs:
           flutter build web --release --base-href /app/
           mkdir -p dist/app
           cp index.html dist/index.html
+          cp icon.png dist/icon.png
           cp -r build/web/. dist/app/
           touch dist/.nojekyll
 
