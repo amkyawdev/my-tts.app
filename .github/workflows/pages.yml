@@ -27,7 +27,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build web --release --base-href /my-tts-web/
+      - run: flutter build web --release --base-href /my-tts.app/
       - run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-pages-artifact@v3
         with:

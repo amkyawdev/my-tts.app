@@ -71,14 +71,14 @@ client: no keys, no tokens.
 ```bash
 flutter pub get
 flutter run -d chrome
-flutter build web --release --base-href /my-tts-web/
+flutter build web --release --base-href /my-tts.app/
 ```
 
 ## GitHub Pages
 
 `.github/workflows/pages.yml` builds, tests and publishes `build/web` on every
 push to `main`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
-The app then lives at `https://<user>.github.io/my-tts-web/`.
+The app then lives at `https://<user>.github.io/my-tts.app/`.
 
 ## Test
 
