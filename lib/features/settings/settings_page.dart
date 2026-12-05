@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+
+import '../../app.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/layout.dart';
+import '../../data/models/tts_models.dart';
+import '../../l10n/strings.dart';
+import 'add_provider_dialog.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  Future<void> _editKey(BuildContext context, TtsProviderSpec provider) async {
+    final app = AppScope.of(context);
+    final l = app.l10n;
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(provider.name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.t('settings.keysHint'), style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              obscureText: true,
+              decoration: InputDecoration(
+                hintText: provider.keyHint,
+                prefixIcon: const Icon(Icons.key_rounded, size: 18),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('c.cancel'))),
+          if (app.hasKey(provider.id))
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, ''),
+              child: Text(l.t('c.remove'), style: const TextStyle(color: T.danger)),
+            ),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: Text(l.t('c.save'))),
+        ],
+      ),
+    );
+    if (value == null) return;
+    await app.saveKey(provider.id, value);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value.trim().isEmpty ? l.t('settings.keyRemoved') : l.t('settings.keySaved'))),
+    );
+  }
+
+  Future<void> _addProvider(BuildContext context) async {
+    final app = AppScope.of(context);
+    final spec = await showDialog<TtsProviderSpec>(
+      context: context,
+      builder: (ctx) => AddProviderDialog(l10n: app.l10n),
+    );
+    if (spec == null) return;
+    await app.addCustomProvider(spec);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final l = app.l10n;
+
+    return PageBody(
+      maxWidth: 900,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Eyebrow('Settings'),
+          const SizedBox(height: 10),
+          Text(l.t('settings.title'), style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text(l.t('settings.subtitle'), style: TextStyle(color: context.muted)),
+          const SizedBox(height: 24),
+          SectionCard(
+            title: l.t('settings.appearance'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FieldLabel(l.t('c.theme')),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ThemeMode>(
+                    segments: [
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text(l.t('c.light')),
+                        icon: const Icon(Icons.light_mode_outlined, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text(l.t('c.dark')),
+                        icon: const Icon(Icons.dark_mode_outlined, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text(l.t('c.system')),
+                        icon: const Icon(Icons.brightness_auto_outlined, size: 16),
+                      ),
+                    ],
+                    selected: {app.themeMode},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (value) => app.setThemeMode(value.first),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FieldLabel(l.t('settings.language')),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<AppLang>(
+                    segments: [
+                      for (final lang in AppLang.values)
+                        ButtonSegment(value: lang, label: Text(lang.label)),
+                    ],
+                    selected: {app.lang},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (value) => app.setLang(value.first),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(l.t('settings.languageHint'), style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: app.autoPlay,
+                  onChanged: app.setAutoPlay,
+                  title: Text(l.t('gen.autoPlay'), style: Theme.of(context).textTheme.bodyMedium),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
+            title: l.t('settings.keys'),
+            trailing: TextButton.icon(
+              onPressed: () => _addProvider(context),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: Text(l.t('settings.addProvider')),
+            ),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(l.t('settings.keysHint'), style: Theme.of(context).textTheme.bodySmall),
+                ),
+                const SizedBox(height: 10),
+                for (final provider in app.providers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(provider.name, style: Theme.of(context).textTheme.bodyMedium),
+                              Text(
+                                provider.builtIn ? provider.blurb : l.t('settings.customProvider'),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        StatusPill(
+                          label: !provider.requiresKey
+                              ? l.t('settings.included')
+                              : app.hasKey(provider.id)
+                              ? l.t('gen.statusKey')
+                              : l.t('gen.statusNoKey'),
+                          color: !provider.requiresKey || app.hasKey(provider.id) ? T.teal : T.amber,
+                        ),
+                        if (provider.requiresKey) ...[
+                          const SizedBox(width: 6),
+                          IconButton(
+                            tooltip: l.t('settings.addKey'),
+                            onPressed: () => _editKey(context, provider),
+                            icon: const Icon(Icons.key_rounded, size: 18),
+                          ),
+                        ],
+                        if (!provider.builtIn)
+                          IconButton(
+                            tooltip: l.t('c.remove'),
+                            onPressed: () => app.removeCustomProvider(provider.id),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
+            title: l.t('settings.storage'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(l.t('settings.storageHint'), style: Theme.of(context).textTheme.bodySmall),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await app.clearHistory();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l.t('settings.historyCleared'))),
+                    );
+                  },
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                  label: Text(l.t('settings.clearHistory')),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
+            title: l.t('settings.terms'),
+            child: Text(
+              l.t('settings.termsBody'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

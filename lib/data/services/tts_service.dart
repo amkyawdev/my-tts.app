@@ -1,0 +1,294 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+import '../audio/wav.dart';
+import '../models/tts_models.dart';
+
+class TtsException implements Exception {
+  TtsException(this.message, {this.statusCode, this.detail});
+
+  final String message;
+  final int? statusCode;
+  final String? detail;
+
+  @override
+  String toString() => detail == null ? message : '$message ($detail)';
+}
+
+class TtsService {
+  TtsService({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+  static const _timeout = Duration(seconds: 180);
+
+  Future<TtsResult> synthesize({
+    required TtsProviderSpec provider,
+    required ProviderConfig config,
+    required String apiKey,
+    required TtsVoice voice,
+    required String text,
+    required double speed,
+  }) {
+    return switch (provider.kind) {
+      ProviderKind.gemini => _gemini(provider, config, apiKey, voice, text),
+      ProviderKind.elevenLabs => _elevenLabs(provider, config, apiKey, voice, text, speed),
+      ProviderKind.googleCloud => _googleCloud(provider, config, apiKey, voice, text, speed),
+      ProviderKind.openAiCompatible => _openAi(provider, config, apiKey, voice, text, speed),
+      ProviderKind.burme => _burme(provider, config, voice, text, speed),
+    };
+  }
+
+  Future<List<TtsVoice>> fetchVoices({
+    required TtsProviderSpec provider,
+    required ProviderConfig config,
+    required String apiKey,
+  }) async {
+    if (provider.kind != ProviderKind.elevenLabs) return const [];
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://api.elevenlabs.io');
+    final resp = await _client
+        .get(Uri.parse('$base/v1/voices'), headers: {'xi-api-key': apiKey})
+        .timeout(const Duration(seconds: 30));
+    if (resp.statusCode != 200) throw _error(resp);
+    final json = jsonDecode(resp.body) as Map<String, dynamic>;
+    return [
+      for (final v in (json['voices'] as List? ?? const []))
+        if (v is Map)
+          TtsVoice(
+            id: v['voice_id'] as String,
+            label: (v['name'] as String?) ?? (v['voice_id'] as String),
+            gender: ((v['labels'] as Map?)?['gender'] as String?) ?? 'neutral',
+            locale: 'my-MM',
+            tags: [
+              if ((v['labels'] as Map?)?['accent'] is String) (v['labels'] as Map)['accent'] as String,
+            ],
+          ),
+    ];
+  }
+
+  Future<TtsResult> _gemini(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    String apiKey,
+    TtsVoice voice,
+    String text,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://generativelanguage.googleapis.com/v1beta');
+    final model = config.model ?? provider.defaultModel;
+    final resp = await _client
+        .post(
+          Uri.parse('$base/models/$model:generateContent'),
+          headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey},
+          body: jsonEncode({
+            'contents': [
+              {
+                'parts': [
+                  {'text': text},
+                ],
+              },
+            ],
+            'generationConfig': {
+              'responseModalities': ['AUDIO'],
+              'speechConfig': {
+                'voiceConfig': {
+                  'prebuiltVoiceConfig': {'voiceName': voice.id},
+                },
+              },
+            },
+          }),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+
+    final json = jsonDecode(resp.body) as Map<String, dynamic>;
+    final candidates = json['candidates'] as List? ?? const [];
+    if (candidates.isEmpty) {
+      throw TtsException('The provider returned no audio. Try shorter text.');
+    }
+    final parts = ((candidates.first as Map)['content'] as Map?)?['parts'] as List? ?? const [];
+    for (final part in parts) {
+      if (part is! Map) continue;
+      final inline = part['inlineData'] ?? part['inline_data'];
+      if (inline is! Map) continue;
+      final data = inline['data'] as String?;
+      if (data == null) continue;
+      final mime = inline['mimeType'] as String? ?? 'audio/L16;codec=pcm;rate=24000';
+      final wav = pcm16ToWav(base64Decode(data), sampleRate: sampleRateFromMime(mime));
+      return TtsResult(
+        bytes: wav,
+        format: AudioFormat.wav,
+        providerId: provider.id,
+        voiceId: voice.id,
+        text: text,
+        nativeSpeed: false,
+      );
+    }
+    throw TtsException('The provider returned no audio payload.');
+  }
+
+  Future<TtsResult> _elevenLabs(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    String apiKey,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://api.elevenlabs.io');
+    final resp = await _client
+        .post(
+          Uri.parse('$base/v1/text-to-speech/${voice.id}?output_format=mp3_44100_128'),
+          headers: {'xi-api-key': apiKey, 'content-type': 'application/json', 'accept': 'audio/mpeg'},
+          body: jsonEncode({
+            'text': text,
+            'model_id': config.model ?? provider.defaultModel,
+            'voice_settings': {
+              'stability': 0.5,
+              'similarity_boost': 0.75,
+              'speed': speed.clamp(0.7, 1.2),
+            },
+          }),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    return TtsResult(
+      bytes: resp.bodyBytes,
+      format: AudioFormat.mp3,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: true,
+    );
+  }
+
+  Future<TtsResult> _googleCloud(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    String apiKey,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://texttospeech.googleapis.com');
+    final resp = await _client
+        .post(
+          Uri.parse('$base/v1/text:synthesize'),
+          headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey},
+          body: jsonEncode({
+            'input': {'text': text},
+            'voice': {'languageCode': voice.locale, 'name': voice.id},
+            'audioConfig': {
+              'audioEncoding': 'MP3',
+              'speakingRate': speed.clamp(0.25, 4.0),
+            },
+          }),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    final json = jsonDecode(resp.body) as Map<String, dynamic>;
+    final content = json['audioContent'] as String?;
+    if (content == null) throw TtsException('The provider returned no audio payload.');
+    return TtsResult(
+      bytes: base64Decode(content),
+      format: AudioFormat.mp3,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: true,
+    );
+  }
+
+  Future<TtsResult> _openAi(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    String apiKey,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://api.openai.com/v1');
+    final resp = await _client
+        .post(
+          Uri.parse('$base/audio/speech'),
+          headers: {'authorization': 'Bearer $apiKey', 'content-type': 'application/json'},
+          body: jsonEncode({
+            'model': config.model ?? provider.defaultModel,
+            'input': text,
+            'voice': voice.id,
+            'speed': speed.clamp(0.25, 4.0),
+            'response_format': 'mp3',
+          }),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    return TtsResult(
+      bytes: resp.bodyBytes,
+      format: AudioFormat.mp3,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: true,
+    );
+  }
+
+  /// Project Cloudflare Worker: POST /api/tts {text, voice, speed} -> audio.
+  Future<TtsResult> _burme(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://tts.burme.workers.dev');
+    final resp = await _client
+        .post(
+          Uri.parse('$base/api/tts'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'text': text, 'voice': voice.id, 'speed': speed}),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    final mime = resp.headers['content-type'] ?? 'audio/mpeg';
+    return TtsResult(
+      bytes: resp.bodyBytes,
+      format: mime.contains('wav') ? AudioFormat.wav : AudioFormat.mp3,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: true,
+    );
+  }
+
+  static String _base(String value) {
+    var v = value.trim();
+    while (v.endsWith('/')) {
+      v = v.substring(0, v.length - 1);
+    }
+    return v;
+  }
+
+  TtsException _error(http.Response resp) {
+    String? detail;
+    try {
+      final decoded = jsonDecode(resp.body);
+      if (decoded is Map) {
+        final err = decoded['error'];
+        if (err is Map) {
+          detail = err['message'] as String?;
+        } else {
+          detail = (decoded['detail'] ?? decoded['message'])?.toString();
+        }
+      }
+    } catch (_) {
+      detail = resp.body.isEmpty ? null : resp.body.substring(0, resp.body.length.clamp(0, 240));
+    }
+    final message = switch (resp.statusCode) {
+      400 => 'The provider rejected the request.',
+      401 || 403 => 'Invalid or missing API key.',
+      404 => 'Model or voice not found.',
+      429 => 'Rate limit or quota reached.',
+      >= 500 => 'The provider is unavailable right now.',
+      _ => 'Request failed (${resp.statusCode}).',
+    };
+    return TtsException(message, statusCode: resp.statusCode, detail: detail);
+  }
+}
