@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -46,6 +47,8 @@ class GeneratorController extends ChangeNotifier {
   bool _playing = false;
   bool _loaded = false;
   bool _loadingVoices = false;
+  String? _notice;
+  Duration? _lastDuration;
   List<TtsVoice> _remoteVoices = const [];
   int _job = 0;
 
@@ -57,6 +60,8 @@ class GeneratorController extends ChangeNotifier {
   TtsResult? get result => _result;
   bool get isPlaying => _playing;
   bool get isLoadingVoices => _loadingVoices;
+  String? get notice => _notice;
+  Duration? get lastDuration => _lastDuration;
 
   bool get isAuto => _providerId == 'auto';
 
@@ -179,6 +184,7 @@ class GeneratorController extends ChangeNotifier {
     try {
       _status = GenStatus.generating;
       notifyListeners();
+      final started = DateTime.now();
       final result = await _service.synthesize(
         provider: spec,
         config: config,
@@ -189,13 +195,15 @@ class GeneratorController extends ChangeNotifier {
         speed: _speed,
       );
       if (job != _job) return;
+      _lastDuration = DateTime.now().difference(started);
       _result = result;
       _loaded = false;
       _status = GenStatus.ready;
+      _notice = null;
+      notifyListeners();
       if (app.autoPlay) {
-        await _play();
-      } else if (!result.nativeSpeed) {
-        await _player.setPlaybackRate(_speed);
+        // Playback must never hold the result hostage.
+        unawaited(_safePlay());
       }
       await app.addHistory(
         HistoryItem(
@@ -211,14 +219,18 @@ class GeneratorController extends ChangeNotifier {
           byteLength: result.byteLength,
         ),
       );
+    } on TimeoutException {
+      if (job != _job) return;
+      _status = GenStatus.error;
+      _error = app.l10n.t('err.timeout');
     } on TtsException catch (e) {
       if (job != _job) return;
       _status = GenStatus.error;
       _error = e.detail == null ? e.message : '${e.message} ${e.detail}';
-    } catch (_) {
+    } catch (e) {
       if (job != _job) return;
       _status = GenStatus.error;
-      _error = app.l10n.t('err.network');
+      _error = '${app.l10n.t('err.network')} ($e)';
     } finally {
       if (job == _job) notifyListeners();
     }
@@ -228,6 +240,15 @@ class GeneratorController extends ChangeNotifier {
     _status = GenStatus.error;
     _error = message;
     notifyListeners();
+  }
+
+  Future<void> _safePlay() async {
+    try {
+      await _play().timeout(const Duration(seconds: 8));
+    } catch (error) {
+      _notice = 'Playback failed: $error';
+      notifyListeners();
+    }
   }
 
   Future<void> _play() async {
@@ -243,10 +264,15 @@ class GeneratorController extends ChangeNotifier {
   }
 
   Future<void> togglePlay() async {
-    if (_playing) {
-      await _player.pause();
-    } else {
-      await _play();
+    try {
+      if (_playing) {
+        await _player.pause();
+      } else {
+        await _play();
+      }
+    } catch (error) {
+      _notice = 'Playback failed: $error';
+      notifyListeners();
     }
   }
 

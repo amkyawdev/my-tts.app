@@ -56,7 +56,12 @@ class PlayerPanel extends StatelessWidget {
                     child: Text(
                       result == null
                           ? l.t('gen.empty')
-                          : '${result.format.ext.toUpperCase()} · ${formatBytes(result.byteLength)}',
+                          : [
+                              result.format.ext.toUpperCase(),
+                              formatBytes(result.byteLength),
+                              if (gen.lastDuration != null)
+                                '${(gen.lastDuration!.inMilliseconds / 1000).toStringAsFixed(1)}s',
+                            ].join(' · '),
                       style: TextStyle(fontSize: 12.5, color: context.muted),
                     ),
                   ),
@@ -94,6 +99,13 @@ class PlayerPanel extends StatelessWidget {
                   ],
                 ],
               ),
+              if (gen.notice != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  gen.notice!,
+                  style: const TextStyle(fontSize: 11.5, color: T.amber, height: 1.4),
+                ),
+              ],
               if (gen.error != null) ...[
                 const SizedBox(height: 12),
                 Container(

@@ -193,6 +193,7 @@ const Map<String, String> mmStrings = {
   'err.emptyText': 'အရင်ဆုံး စာသား ထည့်ပါ။',
   'err.tooLong': 'စကားလုံး ၅,၀၀၀ ကန့်သတ်ချက် ကျော်နေသည်။',
   'err.noKey': 'ဒီ provider အတွက် API Key မရှိပါ။ ဆက်တင်ထဲမှာ ထည့်ပါ။',
+  'err.timeout': 'Request အချိန်ကျော်သွားသည်။ စာသားတိုတိုသုံးပါ သို့မဟုတ် proxy ကို စစ်ပါ။',
   'err.network': 'ကွန်ရက် ပြဿနာ။ ချိတ်ဆက်မှု သို့မဟုတ် proxy ကို စစ်ပါ။',
   'err.unknown': 'တစ်ခုခု မှားသွားသည်။',
 };

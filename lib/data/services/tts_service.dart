@@ -19,7 +19,7 @@ class TtsService {
   TtsService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const _timeout = Duration(seconds: 180);
+  static const _timeout = Duration(seconds: 90);
 
   Future<TtsResult> synthesize({
     required TtsProviderSpec provider,

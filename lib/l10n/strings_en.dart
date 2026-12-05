@@ -193,6 +193,7 @@ const Map<String, String> enStrings = {
   'err.emptyText': 'Add some text first.',
   'err.tooLong': 'Text exceeds the 5,000 word limit.',
   'err.noKey': 'No API key for this provider. Add one in Settings.',
+  'err.timeout': 'The request timed out. Try shorter text or check the proxy.',
   'err.network': 'Network error. Check your connection or proxy.',
   'err.unknown': 'Something went wrong.',
 };
