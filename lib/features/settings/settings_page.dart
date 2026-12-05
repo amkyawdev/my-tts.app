@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../../app.dart';
 import '../../core/theme/app_theme.dart';
@@ -285,11 +286,29 @@ class _ProxyField extends StatefulWidget {
 
 class _ProxyFieldState extends State<_ProxyField> {
   late final TextEditingController _controller = TextEditingController(text: widget.app.proxyUrl);
+  bool _testing = false;
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _test() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final base = _controller.text.trim().replaceAll(RegExp(r'/+$'), '');
+    setState(() => _testing = true);
+    try {
+      final resp = await http
+          .get(Uri.parse('$base/health'))
+          .timeout(const Duration(seconds: 10));
+      final body = resp.body.length > 90 ? '${resp.body.substring(0, 90)}…' : resp.body;
+      messenger.showSnackBar(SnackBar(content: Text('${resp.statusCode} · $body')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
   }
 
   @override
@@ -305,6 +324,13 @@ class _ProxyFieldState extends State<_ProxyField> {
               prefixIcon: Icon(Icons.cloud_outlined, size: 18),
             ),
           ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: _testing ? null : _test,
+          child: _testing
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(l.t('settings.test')),
         ),
         const SizedBox(width: 8),
         FilledButton(

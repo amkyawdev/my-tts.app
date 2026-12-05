@@ -139,6 +139,7 @@ const Map<String, String> enStrings = {
       'You are responsible for the content you synthesize and for complying with each provider terms. API keys are stored on your device. Generated audio is not uploaded anywhere by this app.',
   'settings.storage': 'Storage',
   'settings.proxy': 'Backend proxy',
+  'settings.test': 'Test',
   'settings.proxyHint': 'API keys are sent to this Worker, which calls the provider for you.',
   'settings.storageHint': 'History and preferences stay on this device.',
   'settings.clearHistory': 'Clear history',

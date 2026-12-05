@@ -139,6 +139,7 @@ const Map<String, String> mmStrings = {
       'ထုတ်လုပ်တဲ့ အကြောင်းအရာအတွက် ကိုယ်တိုင် တာဝန်ရှိပြီး provider တစ်ခုစီရဲ့ စည်းကမ်းကို လိုက်နာရမည်။ API Key များ သင့်စက်ထဲမှာသာ သိမ်းသည်။ ထုတ်လုပ်ထားတဲ့ အသံကို ဒီ app က ဘယ်နေရာမှ မတင်ပါ။',
   'settings.storage': 'သိုလှောင်မှု',
   'settings.proxy': 'Backend proxy',
+  'settings.test': 'စမ်းသပ်',
   'settings.proxyHint': 'API Key များကို ဒီ Worker ဆီ ပို့ပြီး provider ကို ခေါ်ပေးသည်။',
   'settings.storageHint': 'မှတ်တမ်းနဲ့ ဆက်တင်များ ဒီစက်ထဲမှာသာ ရှိသည်။',
   'settings.clearHistory': 'မှတ်တမ်း ရှင်းမည်',
