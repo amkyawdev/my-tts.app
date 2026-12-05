@@ -7,7 +7,7 @@ const _geminiMale = ['Achird', 'Algenib', 'Algieba', 'Alnilam', 'Charon', 'Encel
 
 abstract final class ProviderRegistry {
   /// Order matters: auto mode picks the first provider that has a key.
-  static const autoOrder = ['ai-studio', 'gemini', 'elevenlabs'];
+  static const autoOrder = ['ai-studio', 'gemini', 'elevenlabs', 'azure'];
 
   static final List<TtsProviderSpec> builtIn = [
     TtsProviderSpec(
@@ -61,6 +61,24 @@ abstract final class ProviderRegistry {
         TtsVoice(id: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel', gender: 'female'),
         TtsVoice(id: 'pNInz6obpgDQGcFmaJgB', label: 'Adam', gender: 'male'),
         TtsVoice(id: 'ErXwobaYiN019PkySvjV', label: 'Antoni', gender: 'male'),
+      ],
+    ),
+    TtsProviderSpec(
+      id: 'azure',
+      name: 'Azure Speech (Nilar & Thiha)',
+      kind: ProviderKind.azure,
+      blurb: 'The native my-MM voices: Nilar (female) and Thiha (male). Needs an Azure Speech key; set the region URL in Settings.',
+      burmeseNote: 'Burmese · native (Nilar / Thiha)',
+      keyHint: 'Azure Speech key',
+      docsUrl: 'https://learn.microsoft.com/azure/ai-services/speech-service/',
+      baseUrl: 'https://southeastasia.tts.speech.microsoft.com',
+      models: const [],
+      defaultModel: '',
+      nativeFormat: AudioFormat.mp3,
+      supportsSpeed: true,
+      voices: const [
+        TtsVoice(id: 'my-MM-NilarNeural', label: 'Nilar', gender: 'female', locale: 'my-MM'),
+        TtsVoice(id: 'my-MM-ThihaNeural', label: 'Thiha', gender: 'male', locale: 'my-MM'),
       ],
     ),
     TtsProviderSpec(

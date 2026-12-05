@@ -85,6 +85,8 @@ async function proxyProvider(request, env) {
         return await googleCloudTts({ key, voice, locale, text, speed });
       case 'openAiCompatible':
         return await openAiTts({ key, model, voice, text, speed, baseUrl: body.baseUrl });
+      case 'azure':
+        return await azureTts({ key, voice, locale, text, speed, baseUrl: body.baseUrl });
       default:
         return fail(`Unsupported provider kind: ${kind}`);
     }
@@ -97,6 +99,7 @@ function providerKind(provider) {
   if (provider === 'elevenlabs') return 'elevenLabs';
   if (provider === 'google-cloud') return 'googleCloud';
   if (provider === 'openai-compatible') return 'openAiCompatible';
+  if (provider === 'azure') return 'azure';
   return 'gemini';
 }
 
@@ -179,6 +182,27 @@ async function openAiTts({ key, model, voice, text, speed, baseUrl }) {
       speed: Math.min(4, Math.max(0.25, speed)),
       response_format: 'mp3',
     }),
+  });
+  if (!resp.ok) return upstreamError(resp);
+  return audio(await resp.arrayBuffer(), 'audio/mpeg');
+}
+
+async function azureTts({ key, voice, locale, text, speed, baseUrl }) {
+  if (!key) return fail('Missing API key', 401);
+  const base = (baseUrl || 'https://southeastasia.tts.speech.microsoft.com').replace(/\/+$/, '');
+  const rate = Math.round((speed - 1) * 100);
+  const ssml =
+    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${locale || 'my-MM'}'>` +
+    `<voice name='${voice || 'my-MM-ThihaNeural'}'><prosody rate='${rate >= 0 ? '+' : ''}${rate}%'>` +
+    `${escapeXml(text)}</prosody></voice></speak>`;
+  const resp = await fetch(`${base}/cognitiveservices/v1`, {
+    method: 'POST',
+    headers: {
+      'Ocp-Apim-Subscription-Key': key,
+      'content-type': 'application/ssml+xml',
+      'x-microsoft-outputformat': 'audio-24khz-48kbitrate-mono-mp3',
+    },
+    body: ssml,
   });
   if (!resp.ok) return upstreamError(resp);
   return audio(await resp.arrayBuffer(), 'audio/mpeg');

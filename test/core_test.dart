@@ -47,8 +47,8 @@ void main() {
   });
 
   group('registry', () {
-    test('ships five built-in providers', () {
-      expect(ProviderRegistry.builtIn.length, 5);
+    test('ships six built-in providers', () {
+      expect(ProviderRegistry.builtIn.length, 6);
     });
 
     test('gemini exposes the 30 prebuilt voices', () {
@@ -66,7 +66,7 @@ void main() {
 
     test('picker hides the offline engines', () {
       final pickable = ProviderRegistry.pickable(const []);
-      expect(pickable.map((p) => p.id).toList(), ['ai-studio', 'gemini', 'elevenlabs']);
+      expect(pickable.map((p) => p.id).toList(), ['ai-studio', 'gemini', 'elevenlabs', 'azure']);
       expect(pickable.any((p) => p.kind.isOffline), isFalse);
     });
 
@@ -111,6 +111,15 @@ void main() {
       for (final provider in ProviderRegistry.builtIn) {
         expect(provider.burmeseNote, isNotEmpty, reason: provider.id);
       }
+    });
+
+    test('azure exposes the native Nilar and Thiha voices', () {
+      final azure = ProviderRegistry.byId('azure', const [])!;
+      expect(azure.voices.map((v) => v.id).toList(), ['my-MM-NilarNeural', 'my-MM-ThihaNeural']);
+      expect(azure.voices.first.gender, 'female');
+      expect(azure.voices.last.gender, 'male');
+      expect(azure.requiresKey, isTrue);
+      expect(azure.baseUrl, contains('tts.speech.microsoft.com'));
     });
 
     test('edge lists Burmese voices only', () {

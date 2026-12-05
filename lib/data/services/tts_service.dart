@@ -39,6 +39,7 @@ class TtsService {
       ProviderKind.elevenLabs => _elevenLabs(provider, config, apiKey, voice, text, speed),
       ProviderKind.googleCloud => _googleCloud(provider, config, apiKey, voice, text, speed),
       ProviderKind.openAiCompatible => _openAi(provider, config, apiKey, voice, text, speed),
+      ProviderKind.azure => _azure(provider, config, apiKey, voice, text, speed),
       _ => throw TtsException('This provider is not available in direct mode.'),
     };
   }
@@ -259,6 +260,7 @@ class TtsService {
             'text': text,
             'speed': speed,
             'apiKey': apiKey,
+            'baseUrl': config.baseUrl ?? provider.baseUrl,
           }),
         )
         .timeout(_timeout);
@@ -314,6 +316,50 @@ class TtsService {
       nativeSpeed: true,
     );
   }
+
+  /// Azure Speech: the only source of the native my-MM Nilar/Thiha voices.
+  Future<TtsResult> _azure(
+    TtsProviderSpec provider,
+    ProviderConfig config,
+    String apiKey,
+    TtsVoice voice,
+    String text,
+    double speed,
+  ) async {
+    final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://southeastasia.tts.speech.microsoft.com');
+    final rate = ((speed - 1) * 100).round();
+    final ssml =
+        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${voice.locale}'>"
+        "<voice name='${voice.id}'><prosody rate='${rate >= 0 ? '+' : ''}$rate%'>"
+        '${_escapeXml(text)}</prosody></voice></speak>';
+    final resp = await _client
+        .post(
+          Uri.parse('$base/cognitiveservices/v1'),
+          headers: {
+            'Ocp-Apim-Subscription-Key': apiKey,
+            'content-type': 'application/ssml+xml',
+            'x-microsoft-outputformat': 'audio-24khz-48kbitrate-mono-mp3',
+          },
+          body: utf8.encode(ssml),
+        )
+        .timeout(_timeout);
+    if (resp.statusCode != 200) throw _error(resp);
+    return TtsResult(
+      bytes: resp.bodyBytes,
+      format: AudioFormat.mp3,
+      providerId: provider.id,
+      voiceId: voice.id,
+      text: text,
+      nativeSpeed: true,
+    );
+  }
+
+  static String _escapeXml(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
 
   static String _base(String value) {
     var v = value.trim();

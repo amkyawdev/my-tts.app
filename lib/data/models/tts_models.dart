@@ -32,7 +32,7 @@ class TtsVoice {
   final bool myanmar;
 }
 
-enum ProviderKind { gemini, elevenLabs, googleCloud, openAiCompatible, edge, facebook }
+enum ProviderKind { gemini, elevenLabs, googleCloud, openAiCompatible, edge, facebook, azure }
 
 extension ProviderKindX on ProviderKind {
   bool get isOffline => this == ProviderKind.edge || this == ProviderKind.facebook;

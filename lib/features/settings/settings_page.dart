@@ -14,8 +14,13 @@ class SettingsPage extends StatelessWidget {
   Future<void> _editKey(BuildContext context, TtsProviderSpec provider) async {
     final app = AppScope.of(context);
     final l = app.l10n;
-    final controller = TextEditingController();
-    final value = await showDialog<String>(
+    final keyController = TextEditingController();
+    final regionController = TextEditingController(
+      text: app.configFor(provider.id).baseUrl ?? provider.baseUrl ?? '',
+    );
+    final isAzure = provider.kind == ProviderKind.azure;
+
+    final value = await showDialog<(String, String)>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(provider.name),
@@ -26,7 +31,7 @@ class SettingsPage extends StatelessWidget {
             Text(l.t('settings.keysHint'), style: Theme.of(ctx).textTheme.bodySmall),
             const SizedBox(height: 12),
             TextField(
-              controller: controller,
+              controller: keyController,
               autofocus: true,
               obscureText: true,
               decoration: InputDecoration(
@@ -34,24 +39,44 @@ class SettingsPage extends StatelessWidget {
                 prefixIcon: const Icon(Icons.key_rounded, size: 18),
               ),
             ),
+            if (isAzure) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: regionController,
+                decoration: const InputDecoration(
+                  labelText: 'Region URL',
+                  hintText: 'https://southeastasia.tts.speech.microsoft.com',
+                  prefixIcon: Icon(Icons.public_rounded, size: 18),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('c.cancel'))),
           if (app.hasKey(provider.id))
             TextButton(
-              onPressed: () => Navigator.pop(ctx, ''),
+              onPressed: () => Navigator.pop(ctx, ('', regionController.text)),
               child: Text(l.t('c.remove'), style: const TextStyle(color: T.danger)),
             ),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: Text(l.t('c.save'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, (keyController.text, regionController.text)),
+            child: Text(l.t('c.save')),
+          ),
         ],
       ),
     );
     if (value == null) return;
-    await app.saveKey(provider.id, value);
+
+    await app.saveKey(provider.id, value.$1);
+    if (isAzure && value.$2.trim().isNotEmpty) {
+      await app.updateConfig(app.configFor(provider.id).copyWith(baseUrl: value.$2.trim()));
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value.trim().isEmpty ? l.t('settings.keyRemoved') : l.t('settings.keySaved'))),
+      SnackBar(
+        content: Text(value.$1.trim().isEmpty ? l.t('settings.keyRemoved') : l.t('settings.keySaved')),
+      ),
     );
   }
 
