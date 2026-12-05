@@ -99,6 +99,7 @@ const Map<String, String> enStrings = {
   'gen.speedHint': 'Applied by the provider when supported, otherwise at playback.',
   'gen.autoPlay': 'Autoplay after generating',
   'gen.empty': 'Paste some text to begin.',
+  'gen.notBurmese': 'No Myanmar characters found — Burmese output needs Burmese text.',
   'gen.noVoices': 'No speaker matches this filter.',
   'profile.title': 'User info',
   'profile.subtitle': 'Used for your history and exports.',

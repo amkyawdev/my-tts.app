@@ -1,7 +1,7 @@
 name: my_tts_web
 description: Myanmar TTS Studio — Flutter web + mobile client for multi-provider Burmese text to speech.
 publish_to: none
-version: 0.1.7+8
+version: 0.1.8+9
 
 environment:
   sdk: ^3.9.0

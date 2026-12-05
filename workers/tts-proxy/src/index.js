@@ -112,7 +112,15 @@ async function geminiTts({ key, model, voice, text }) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
+        contents: [
+          {
+            parts: [
+              {
+                text: `Read the following Burmese text aloud in Burmese, exactly as written:\n${text}`,
+              },
+            ],
+          },
+        ],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: { voiceConfig: { voice: voice || 'Kore' } },
@@ -142,7 +150,10 @@ async function elevenLabsTts({ key, model, voice, text, speed }) {
       headers: { 'xi-api-key': key, 'content-type': 'application/json', accept: 'audio/mpeg' },
       body: JSON.stringify({
         text,
-        model_id: model || 'eleven_multilingual_v2',
+        model_id: model || 'eleven_v3',
+        ...(/(^eleven_v3|^eleven_turbo|^eleven_flash)/.test(model || 'eleven_v3')
+          ? { language_code: 'my' }
+          : {}),
         voice_settings: {
           stability: 0.5,
           similarity_boost: 0.75,

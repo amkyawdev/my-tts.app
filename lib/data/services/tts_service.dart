@@ -88,7 +88,7 @@ class TtsService {
             'contents': [
               {
                 'parts': [
-                  {'text': text},
+                  {'text': _burmesePrompt(text)},
                 ],
               },
             ],
@@ -141,13 +141,15 @@ class TtsService {
     double speed,
   ) async {
     final base = _base(config.baseUrl ?? provider.baseUrl ?? 'https://api.elevenlabs.io');
+    final model = config.model ?? provider.defaultModel;
     final resp = await _client
         .post(
           Uri.parse('$base/v1/text-to-speech/${voice.id}?output_format=mp3_44100_128'),
           headers: {'xi-api-key': apiKey, 'content-type': 'application/json', 'accept': 'audio/mpeg'},
           body: jsonEncode({
             'text': text,
-            'model_id': config.model ?? provider.defaultModel,
+            'model_id': model,
+            if (_supportsLanguageCode(model)) 'language_code': 'my',
             'voice_settings': {
               'stability': 0.5,
               'similarity_boost': 0.75,
@@ -354,6 +356,16 @@ class TtsService {
       nativeSpeed: true,
     );
   }
+
+  static bool _supportsLanguageCode(String model) =>
+      model.startsWith('eleven_v3') ||
+      model.startsWith('eleven_turbo') ||
+      model.startsWith('eleven_flash');
+
+  /// Gemini auto-detects the language; a short instruction keeps Burmese text
+  /// from drifting into a neighbouring language.
+  static String _burmesePrompt(String text) =>
+      'Read the following Burmese text aloud in Burmese, exactly as written:\n$text';
 
   static String _escapeXml(String value) => value
       .replaceAll('&', '&amp;')

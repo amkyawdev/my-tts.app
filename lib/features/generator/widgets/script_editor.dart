@@ -42,6 +42,7 @@ class _ScriptEditorState extends State<ScriptEditor> {
     final gen = GenScope.of(context);
     final l = app.l10n;
     final over = gen.wordCount > GeneratorController.wordLimit;
+    final hasMyanmar = RegExp(r'[\u1000-\u109F]').hasMatch(gen.text);
     final ratio = (gen.wordCount / GeneratorController.wordLimit).clamp(0.0, 1.0);
 
     return SectionCard(
@@ -86,6 +87,21 @@ class _ScriptEditorState extends State<ScriptEditor> {
               color: over ? T.danger : Theme.of(context).colorScheme.primary,
             ),
           ),
+          if (gen.text.trim().isNotEmpty && !hasMyanmar) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 13, color: T.amber),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l.t('gen.notBurmese'),
+                    style: const TextStyle(fontSize: 11.5, color: T.amber),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [
